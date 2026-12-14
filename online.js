@@ -107,15 +107,16 @@
   socket.on('created', code => status(`Your code is ${code}. Waiting for a rival...`));
   socket.on('problem', status);
 
-  socket.on('start', seconds => {
+  socket.on('start', (seconds, names) => {
     status('');
     myStats = null;
     Online.on = true;
     localStart('2p');
     Match.timeLeft = seconds; // the room creator's choice
-    rival().name = 'Rival';
+    const rivalName = Object.entries(names || {}).find(([id]) => id !== socket.id)?.[1] || 'Rival';
+    rival().name = rivalName;
     buildOpponentBoards();
-    document.querySelector('.opp-header span').textContent = '👤 Rival';
+    document.querySelector('.opp-header span').textContent = `👤 ${rivalName}`;
     document.getElementById('hud-mode-name').textContent = 'Online 1v1';
   });
 
