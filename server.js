@@ -14,11 +14,12 @@ const rooms = new Map();
 app.get('/', (req, res) => {
   const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
   res.send(html.replace('</body>',
-    '<script src="/socket.io/socket.io.js"></script><script src="/online.js"></script><script src="/theme.js"></script></body>'));
+    '<script src="/socket.io/socket.io.js"></script><script src="/extras.js"></script><script src="/online.js"></script><script src="/theme.js"></script></body>'));
 });
 app.get('/online.js', (req, res) => res.sendFile(path.join(__dirname, 'online.js')));
 
 app.get('/theme.js', (req, res) => res.sendFile(path.join(__dirname, 'theme.js')));
+app.get('/extras.js', (req, res) => res.sendFile(path.join(__dirname, 'extras.js')));
 app.get('/leaderboard', async (req, res) => {
   try { res.json(await db.top()); }
   catch (err) { console.error(err.message); res.status(500).json([]); }
