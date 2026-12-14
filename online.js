@@ -41,7 +41,8 @@
   loadBoard();
 
   // Each browser gets a private ID so its record follows it
-  const token = localStorage.getItem('bb_token') || crypto.randomUUID();
+  const token = localStorage.getItem('bb_token') ||
+    (crypto.randomUUID?.() ?? Math.random().toString(36).slice(2) + Date.now().toString(36));
   localStorage.setItem('bb_token', token);
   const nameInput = document.getElementById('player-name');
   nameInput.value = localStorage.getItem('bb_name') || '';
