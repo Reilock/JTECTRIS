@@ -2,26 +2,33 @@
 (() => {
   const socket = io();
   const Online = { on: false };
-  let myStats = null;
+  let finalStats = null;
 
   // Lobby card
+  const field = 'style="width:100%;margin-top:10px;padding:9px;border-radius:8px;border:1px solid var(--border);background:#0f172a;color:#fff;user-select:text"';
   const card = document.createElement('div');
   card.className = 'mode-card';
   card.innerHTML = `
     <div>
-      <div class="mode-title">Online 1v1 <span class="mode-tag">Live</span></div>
-      <p class="mode-desc">Create a room and send the code to a friend, or enter theirs.</p>
-      <input id="player-name" maxlength="16" placeholder="Your name" aria-label="Your name"
-        style="width:100%;margin-top:10px;padding:9px;border-radius:8px;border:1px solid var(--border);background:#0f172a;color:#fff;user-select:text;">
-      <input id="room-code" maxlength="4" placeholder="Room code" aria-label="Room code"
-        style="width:100%;margin-top:10px;padding:9px;border-radius:8px;border:1px solid var(--border);background:#0f172a;color:#fff;text-transform:uppercase;user-select:text;">
+      <div class="mode-title">Play online <span class="mode-tag">Live</span></div>
+      <p class="mode-desc">Create a 1v1 or group room, or join with a friend's code.</p>
+      <input id="player-name" maxlength="16" placeholder="Your name" aria-label="Your name" ${field}>
+      <input id="room-code" maxlength="4" placeholder="Room code" aria-label="Room code" ${field}>
       <p class="mode-desc" id="room-status" style="margin-top:8px;color:var(--accent-gold)"></p>
     </div>
-    <div style="display:flex;gap:8px">
-      <button class="btn-play" id="btn-create">Create room</button>
+    <div style="display:grid;gap:8px">
+      <button class="btn-play" id="btn-create">Create 1v1</button>
+      <button class="btn-play red" id="btn-group">Create group (up to 6)</button>
       <button class="btn-play purple" id="btn-join">Join room</button>
+      <button class="btn-play gold" id="btn-begin" style="display:none">Start match</button>
     </div>`;
   document.querySelector('.mode-grid').prepend(card);
+  const $ = id => document.getElementById(id);
+  $('btn-create').onclick = () => socket.emit('create', { ...profile(), size: 2 });
+  $('btn-group').onclick = () => socket.emit('create', { ...profile(), size: 6 });
+  $('btn-join').onclick = () => socket.emit('join', $('room-code').value, profile());
+  $('btn-begin').onclick = () => socket.emit('begin');
+
   // Leaderboard
   const board = document.createElement('div');
   board.className = 'info-box';
@@ -55,7 +62,7 @@
   document.getElementById('btn-join').onclick = () =>
     socket.emit('join', document.getElementById('room-code').value, profile());
 
-  const rival = () => Match.players[1];
+  const byNet = id => Match.players.find(p => p.netId === id);
 
   // Keep the originals
   const localStart = startMatch;
@@ -70,107 +77,118 @@
   function leaveRoom() {
     Online.on = false;
     socket.emit('leave');
+    $('btn-begin').style.display = 'none';
     status('');
   }
 
   startMatch = mode => { leaveRoom(); localStart(mode); };
-  quitToLobby = () => { if (Online.on) leaveRoom(); localQuit(); loadBoard(); };
+  quitToLobby = () => { leaveRoom(); localQuit(); loadBoard(); };
   togglePause = () => { if (!Online.on) localPause(); };
   runAIStep = ai => { if (!Online.on) localAI(ai); };
 
   rematch = () => {
     if (!Online.on) return localRematch();
     socket.emit('rematch');
-    document.getElementById('res-rank-box').textContent = 'Waiting for your rival to press Play Again...';
+    $('res-rank-box').textContent = 'Waiting for the others to press Play Again...';
   };
 
   Match.sendGarbage = function (sender, lines) {
     if (!Online.on) return localSend.call(this, sender, lines);
-    if (sender.isHuman) socket.emit('attack', lines);
+    if (!sender.isHuman) return;
+    let target = this.mode === '6p' ? this.players[this.targetIndex] : this.players[1];
+    if (!target || target.finished) target = this.players.find(p => !p.isHuman && !p.finished);
+    if (target) socket.emit('attack', target.netId, lines);
   };
 
   // Online matches end only when the server says so
   Match.endMatch = function () {
     if (!Online.on) return localEnd.call(this);
-    if (!myStats) return; // local clock hit zero, wait for the server
-    Match.players.forEach((p, i) => Object.assign(p, i === 0 ? myStats.me : myStats.them));
-    Match.active = true;
+    if (!finalStats) return; // local clock hit zero, wait for the server
+    this.players = this.players.filter(p => finalStats[p.isHuman ? socket.id : p.netId]);
+    this.players.forEach(p => Object.assign(p, finalStats[p.isHuman ? socket.id : p.netId]));
+    this.active = true;
     localEnd.call(this);
   };
 
   TetrisPlayer.prototype.handleTopOut = function () {
+    const attacker = Online.on && Match.players.find(p => p.id === this.lastAttackerId);
     localTopOut.call(this);
-    if (Online.on && this.isHuman) socket.emit('ko');
+    if (Online.on && this.isHuman) socket.emit('ko', attacker ? attacker.netId : null);
   };
 
   // Server events
-  socket.on('created', code => status(`Your code is ${code}. Waiting for a rival...`));
+  socket.on('lobby', room => {
+    const hosting = room.host === socket.id;
+    status(`Code ${room.code}. Players ${room.names.length}/${room.size}: ${room.names.join(', ')}`);
+    $('btn-begin').style.display = room.size === 6 && hosting && room.names.length > 1 ? '' : 'none';
+  });
   socket.on('problem', status);
 
-  socket.on('start', (seconds, names) => {
+  socket.on('start', (seconds, list) => {
     status('');
-    myStats = null;
+    $('btn-begin').style.display = 'none';
+    finalStats = null;
     Online.on = true;
-    localStart('2p');
-    Match.timeLeft = seconds; // the room creator's choice
-    const rivalName = Object.entries(names || {}).find(([id]) => id !== socket.id)?.[1] || 'Rival';
-    rival().name = rivalName;
+    const others = list.filter(p => p.id !== socket.id);
+    localStart(others.length > 1 ? '6p' : '2p');
+    Match.players = Match.players.slice(0, others.length + 1);
+    others.forEach((o, i) => Object.assign(Match.players[i + 1], { netId: o.id, name: o.name }));
+    Match.timeLeft = seconds;
     buildOpponentBoards();
-    document.querySelector('.opp-header span').textContent = `👤 ${rivalName}`;
-    document.getElementById('hud-mode-name').textContent = 'Online 1v1';
+    oppCanvases.forEach(o => (o.card.querySelector('.opp-header span').textContent = `👤 ${o.player.name}`));
+    $('hud-mode-name').textContent = `Online, ${list.length} players`;
   });
 
-  socket.on('state', s => {
-    if (!Online.on) return;
-    Object.assign(rival(), {
-      grid: s.grid, active: s.active, sent: s.sent,
-      lines: s.lines, koFreezeTimer: s.freeze
-    });
+  socket.on('state', (from, s) => {
+    const p = Online.on && byNet(from);
+    if (p) Object.assign(p, { grid: s.grid, active: s.active, sent: s.sent, lines: s.lines, koFreezeTimer: s.freeze });
   });
 
-  socket.on('attack', lines => {
-    if (!Online.on || !Match.active) return;
-    Match.human.pendingGarbage.push({ lines, fromId: rival().id });
-    Match.human.lastAttackerId = rival().id;
+  socket.on('attack', (from, lines) => {
+    const p = Online.on && Match.active && byNet(from);
+    if (!p) return;
+    Match.human.pendingGarbage.push({ lines, fromId: p.id });
+    Match.human.lastAttackerId = p.id;
   });
-
-  function split(stats) {
-    const other = Object.keys(stats).find(id => id !== socket.id);
-    return { me: stats[socket.id], them: stats[other] };
-  }
 
   socket.on('score', stats => {
     if (!Online.on) return;
-    const { me, them } = split(stats);
-    Match.human.kos = me.kos;
-    rival().kos = them.kos;
+    Match.players.forEach(p => {
+      const s = stats[p.isHuman ? socket.id : p.netId];
+      if (s) p.kos = s.kos;
+    });
+  });
+
+  socket.on('gone', id => {
+    const p = Online.on && byNet(id);
+    if (!p) return;
+    p.finished = true;
+    const card = oppCanvases.find(o => o.player === p)?.card;
+    if (card) card.querySelector('.opp-header span').textContent = `${p.name} (left)`;
   });
 
   socket.on('end', stats => {
     if (!Online.on) return;
-    myStats = split(stats);
+    finalStats = stats;
     Match.active = true;
     Match.endMatch();
     setTimeout(loadBoard, 1500);
   });
 
-  function abort(message) {
-    if (!Online.on) return status(message);
-    Online.on = false;
-    document.getElementById('result-modal').classList.remove('show');
-    localQuit();
-    status(message);
-  }
-  socket.on('left', () => abort('Your rival left the room.'));
-  socket.on('disconnect', () => abort('Connection lost. Create or join a room again.'));
+  socket.on('disconnect', () => {
+    $('btn-begin').style.display = 'none';
+    if (Online.on) {
+      Online.on = false;
+      $('result-modal').classList.remove('show');
+      localQuit();
+    }
+    status('Connection lost. Create or join a room again.');
+  });
 
   // Send my board 10 times a second
   setInterval(() => {
     if (!Online.on || !Match.active) return;
     const p = Match.human;
-    socket.emit('state', {
-      grid: p.grid, active: p.active, sent: p.sent,
-      lines: p.lines, freeze: p.koFreezeTimer
-    });
+    socket.emit('state', { grid: p.grid, active: p.active, sent: p.sent, lines: p.lines, freeze: p.koFreezeTimer });
   }, 100);
 })();
