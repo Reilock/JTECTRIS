@@ -1,0 +1,1911 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tetris Battle — Tribute Edition</title>
+  <style>
+    :root {
+      --bg-dark: #0e1326;
+      --bg-panel: #171f3b;
+      --bg-card: #1f2a4d;
+      --accent-blue: #38bdf8;
+      --accent-gold: #fbbf24;
+      --accent-red: #f43f5e;
+      --accent-green: #22c55e;
+      --accent-purple: #a855f7;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border: #334155;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background: radial-gradient(circle at top, #1d2b53 0%, #090d1a 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow-x: hidden;
+    }
+
+    /* Top Header */
+    header {
+      width: 100%;
+      max-width: 1200px;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 900;
+      font-size: 1.35rem;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      background: linear-gradient(90deg, #38bdf8, #fbbf24, #f43f5e);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .profile-bar {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+    }
+
+    .stars-display {
+      color: var(--accent-gold);
+      letter-spacing: 2px;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      font-family: inherit;
+      font-weight: 700;
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    button:hover { filter: brightness(1.12); }
+    button:active { transform: scale(0.97); }
+
+    .btn-icon {
+      background: var(--bg-panel);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      font-size: 0.85rem;
+    }
+
+    /* Screens */
+    .screen {
+      display: none;
+      width: 100%;
+      max-width: 1200px;
+      padding: 20px;
+      flex: 1;
+    }
+    .screen.active { display: flex; flex-direction: column; }
+
+    /* Lobby */
+    .lobby-hero {
+      text-align: center;
+      margin: 10px 0 24px;
+    }
+    .lobby-hero h1 {
+      margin: 0 0 8px;
+      font-size: 2.2rem;
+    }
+    .lobby-hero p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+
+    .mode-card {
+      background: linear-gradient(160deg, var(--bg-card), var(--bg-panel));
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.35);
+      transition: border-color 0.2s, transform 0.2s;
+    }
+    .mode-card:hover {
+      border-color: var(--accent-blue);
+      transform: translateY(-3px);
+    }
+
+    .mode-title {
+      font-size: 1.25rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .mode-tag {
+      font-size: 0.7rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.2);
+      color: var(--accent-blue);
+      text-transform: uppercase;
+    }
+    .mode-desc {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+      margin: 0;
+    }
+    .btn-play {
+      padding: 11px 16px;
+      font-size: 0.95rem;
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+      color: white;
+      width: 100%;
+    }
+    .btn-play.gold { background: linear-gradient(135deg, #f59e0b, #d97706); }
+    .btn-play.red { background: linear-gradient(135deg, #f43f5e, #e11d48); }
+    .btn-play.purple { background: linear-gradient(135deg, #a855f7, #7e22ce); }
+
+    .lobby-footer {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 18px;
+    }
+
+    .info-box {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .info-box h3 {
+      margin: 0 0 10px;
+      font-size: 1rem;
+      color: var(--accent-blue);
+    }
+    .controls-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      font-size: 0.84rem;
+    }
+    .key {
+      display: inline-block;
+      background: #0f172a;
+      border: 1px solid #475569;
+      border-radius: 4px;
+      padding: 2px 6px;
+      font-family: monospace;
+      color: var(--accent-gold);
+      margin-right: 4px;
+    }
+
+    .map-selector {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .map-chip {
+      background: #0f172a;
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+    }
+    .map-chip.selected {
+      background: rgba(168, 85, 247, 0.25);
+      color: #e9d5ff;
+      border-color: var(--accent-purple);
+    }
+
+    /* Game Screen */
+    .game-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 18px;
+      margin-bottom: 14px;
+      gap: 12px;
+    }
+
+    .match-timer {
+      font-size: 1.7rem;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      color: var(--accent-gold);
+      text-shadow: 0 0 12px rgba(251, 191, 36, 0.35);
+    }
+    .match-timer.urgent {
+      color: var(--accent-red);
+      animation: pulse 0.6s infinite alternate;
+    }
+
+    @keyframes pulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.08); }
+    }
+
+    .arena {
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 20px;
+      flex-wrap: wrap;
+      position: relative;
+    }
+
+    .player-station {
+      display: flex;
+      gap: 10px;
+      background: rgba(23, 31, 59, 0.85);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      position: relative;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+    }
+
+    .side-col {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 84px;
+    }
+
+    .mini-panel {
+      background: #0b1020;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px;
+      text-align: center;
+    }
+    .mini-label {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-weight: 800;
+      margin-bottom: 4px;
+      letter-spacing: 0.5px;
+    }
+    .stat-val {
+      font-size: 1.05rem;
+      font-weight: 800;
+    }
+
+    .board-wrap {
+      position: relative;
+      display: flex;
+      gap: 6px;
+    }
+
+    .garbage-meter {
+      width: 10px;
+      height: 440px;
+      background: #090d1a;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      overflow: hidden;
+    }
+    .garbage-fill {
+      width: 100%;
+      height: 0%;
+      background: linear-gradient(to top, #ef4444, #f97316);
+      transition: height 0.15s ease;
+    }
+
+    canvas.main-board {
+      background: #070b16;
+      border: 2px solid #475569;
+      border-radius: 6px;
+      display: block;
+    }
+
+    .ko-banner {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.82);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border-radius: 6px;
+      z-index: 5;
+    }
+    .ko-banner.show { display: flex; }
+    .ko-text {
+      font-size: 2.2rem;
+      font-weight: 900;
+      color: var(--accent-red);
+      text-shadow: 0 0 18px rgba(244, 63, 94, 0.8);
+    }
+
+    .callout-float {
+      position: absolute;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-weight: 900;
+      font-size: 1.05rem;
+      color: var(--accent-gold);
+      text-shadow: 0 2px 6px rgba(0,0,0,0.9);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s, transform 0.35s;
+      white-space: nowrap;
+      z-index: 6;
+    }
+    .callout-float.active {
+      opacity: 1;
+      transform: translate(-50%, -10px);
+    }
+
+    /* Opponents Container */
+    .opponents-grid {
+      display: grid;
+      gap: 12px;
+      align-content: start;
+    }
+    .opponents-grid.cols-1 { grid-template-columns: 1fr; }
+    .opponents-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+    .opponents-grid.cols-5 { grid-template-columns: repeat(3, 1fr); }
+
+    .opp-card {
+      background: rgba(23, 31, 59, 0.85);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      position: relative;
+      transition: border-color 0.2s;
+    }
+    .opp-card.targeted {
+      border-color: var(--accent-red);
+      box-shadow: 0 0 12px rgba(244, 63, 94, 0.35);
+    }
+    .opp-card.finished {
+      border-color: var(--accent-green);
+    }
+    .opp-header {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+    .opp-stats {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 18, 0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 20px;
+    }
+    .modal-backdrop.show { display: flex; }
+
+    .modal-card {
+      background: var(--bg-panel);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      max-width: 480px;
+      width: 100%;
+      padding: 24px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+    }
+    .modal-card h2 {
+      margin: 0 0 8px;
+      font-size: 1.8rem;
+    }
+    .result-table {
+      width: 100%;
+      margin: 16px 0;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+    .result-table th, .result-table td {
+      padding: 7px 8px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      text-align: left;
+    }
+    .result-table tr.me {
+      background: rgba(56, 189, 248, 0.14);
+      font-weight: 800;
+    }
+
+    .rank-reward {
+      margin: 12px 0 18px;
+      padding: 10px;
+      border-radius: 10px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      font-size: 0.92rem;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    @media (max-width: 900px) {
+      .opponents-grid.cols-3,
+      .opponents-grid.cols-5 {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <span>🧱 Tetris Battle</span>
+    </div>
+    <div class="profile-bar">
+      <div class="badge">
+        <span>Rank <strong id="ui-rank">1</strong></span>
+        <span class="stars-display" id="ui-stars">★☆☆☆☆</span>
+      </div>
+      <div class="badge">
+        <span>Wins: <strong id="ui-wins">0</strong></span>
+      </div>
+      <div class="badge">
+        <span>Difficulty:</span>
+        <select id="ai-difficulty" style="background:transparent;color:#38bdf8;border:none;font-weight:700;outline:none;cursor:pointer;">
+          <option value="easy" style="background:#0f172a">Rookie</option>
+          <option value="normal" selected style="background:#0f172a">Standard</option>
+          <option value="hard" style="background:#0f172a">Pro</option>
+        </select>
+      </div>
+      <button class="btn-icon" id="btn-mute">🔊 Sound: ON</button>
+    </div>
+  </header>
+
+  <!-- LOBBY SCREEN -->
+  <main id="screen-lobby" class="screen active">
+    <div class="lobby-hero">
+      <h1>Choose Your Battle Mode</h1>
+      <p>Clear lines to drop Bomb Garbage onto opponents. Trigger bombs to clear stacks &amp; score KOs in 2-minute matches!</p>
+    </div>
+
+    <div class="mode-grid">
+      <div class="mode-card">
+        <div>
+          <div class="mode-title">2P Battle <span class="mode-tag">1v1</span></div>
+          <p class="mode-desc">Classic 2-minute duel! Send bomb garbage lines with Doubles, Triples, Tetrises, T-Spins, and Combos. Most KOs wins!</p>
+        </div>
+        <button class="btn-play" onclick="startMatch('2p')">Play 2P Battle</button>
+      </div>
+
+      <div class="mode-card">
+        <div>
+          <div class="mode-title">6P Battle <span class="mode-tag">6 Players</span></div>
+          <p class="mode-desc">Chaotic 6-player free-for-all! Switch targets or let auto-target lock onto rivals. Survive the barrage and rack up KOs.</p>
+        </div>
+        <button class="btn-play red" onclick="startMatch('6p')">Play 6P Battle</button>
+      </div>
+
+      <div class="mode-card">
+        <div>
+          <div class="mode-title">Sprint 4P <span class="mode-tag">40 Lines</span></div>
+          <p class="mode-desc">Pure speed race against 3 rivals! No garbage attacks—first player to clear 40 lines takes 1st place.</p>
+        </div>
+        <button class="btn-play gold" onclick="startMatch('sprint4p')">Play Sprint 4P</button>
+      </div>
+
+      <div class="mode-card">
+        <div>
+          <div class="mode-title">Maps Mode <span class="mode-tag">Special</span></div>
+          <p class="mode-desc">1v1 Battle on custom obstacle maps loaded with pre-placed blocks and bombs. Pick a map below!</p>
+          <div class="map-selector" id="map-selector">
+            <button class="map-chip selected" data-map="fortress">🏰 Fortress</button>
+            <button class="map-chip" data-map="stairs">🪜 Staircase</button>
+            <button class="map-chip" data-map="hourglass">⏳ Hourglass</button>
+            <button class="map-chip" data-map="bombpit">💣 Bomb Pit</button>
+          </div>
+        </div>
+        <button class="btn-play purple" onclick="startMatch('maps')">Play Maps Battle</button>
+      </div>
+    </div>
+
+    <div class="lobby-footer">
+      <div class="info-box">
+        <h3>⌨️ Controls</h3>
+        <div class="controls-list">
+          <div><span class="key">←</span><span class="key">→</span> Move</div>
+          <div><span class="key">↓</span> Soft Drop</div>
+          <div><span class="key">Space</span> Hard Drop</div>
+          <div><span class="key">↑</span> / <span class="key">X</span> Rotate CW</div>
+          <div><span class="key">Z</span> Rotate CCW</div>
+          <div><span class="key">C</span> / <span class="key">Shift</span> Hold</div>
+          <div><span class="key">Tab</span> Switch Target (6P)</div>
+          <div><span class="key">P</span> Pause</div>
+        </div>
+      </div>
+
+      <div class="info-box">
+        <h3>💣 Tetris Battle Mechanics</h3>
+        <p style="margin:0;font-size:0.85rem;color:var(--text-muted);line-height:1.5;">
+          • <strong>Bomb Garbage:</strong> Attacking sends gray rows containing a glowing <strong>💣 Bomb</strong>. Clearing a line with a bomb detonates and clears touching bomb-garbage rows below it!<br>
+          • <strong>KO &amp; Recovery:</strong> Topping out grants a <strong>KO</strong> to the attacker, clears the upper stack, and lets you keep fighting until the 2:00 clock hits zero.<br>
+          • <strong>Rank Stars:</strong> Winning earns ★ Stars. Fill 5 Stars to Rank Up!
+        </p>
+      </div>
+    </div>
+  </main>
+
+  <!-- GAME SCREEN -->
+  <section id="screen-game" class="screen">
+    <div class="game-topbar">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <button class="btn-icon" onclick="quitToLobby()">← Lobby</button>
+        <strong id="hud-mode-name" style="font-size:1.05rem;">2P Battle</strong>
+      </div>
+      <div class="match-timer" id="hud-timer">02:00</div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <button class="btn-icon" id="btn-target" style="display:none;" onclick="cycleTarget()">🎯 Target: Next (Tab)</button>
+        <button class="btn-icon" id="btn-pause" onclick="togglePause()">⏸ Pause</button>
+      </div>
+    </div>
+
+    <div class="arena">
+      <!-- Main Player Station -->
+      <div class="player-station">
+        <div class="side-col">
+          <div class="mini-panel">
+            <div class="mini-label">Hold</div>
+            <canvas id="canvas-hold" width="70" height="56"></canvas>
+          </div>
+          <div class="mini-panel">
+            <div class="mini-label" id="lbl-ko-or-lines">KOs</div>
+            <div class="stat-val" id="stat-kos" style="color:var(--accent-red);">0</div>
+          </div>
+          <div class="mini-panel">
+            <div class="mini-label">Sent</div>
+            <div class="stat-val" id="stat-sent" style="color:var(--accent-blue);">0</div>
+          </div>
+          <div class="mini-panel">
+            <div class="mini-label">Lines</div>
+            <div class="stat-val" id="stat-lines">0</div>
+          </div>
+          <div class="mini-panel">
+            <div class="mini-label">Combo</div>
+            <div class="stat-val" id="stat-combo" style="color:var(--accent-gold);">0</div>
+          </div>
+        </div>
+
+        <div class="board-wrap">
+          <div class="garbage-meter" title="Incoming Garbage">
+            <div class="garbage-fill" id="player-garbage-fill"></div>
+          </div>
+          <canvas id="canvas-player" class="main-board" width="220" height="440"></canvas>
+          <div class="callout-float" id="player-callout">TETRIS!</div>
+          <div class="ko-banner" id="player-ko-banner">
+            <div class="ko-text">K.O.!</div>
+            <div style="font-size:0.9rem;color:#cbd5e1;">Recovering...</div>
+          </div>
+        </div>
+
+        <div class="side-col">
+          <div class="mini-panel">
+            <div class="mini-label">Next</div>
+            <canvas id="canvas-next" width="70" height="290"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Opponents Area -->
+      <div class="opponents-grid" id="opponents-grid"></div>
+    </div>
+  </section>
+
+  <!-- RESULT MODAL -->
+  <div class="modal-backdrop" id="result-modal">
+    <div class="modal-card">
+      <h2 id="res-title">VICTORY!</h2>
+      <p id="res-subtitle" style="margin:0;color:var(--text-muted);"></p>
+      <table class="result-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Player</th>
+            <th id="res-col-main">KOs</th>
+            <th>Sent</th>
+            <th>Lines</th>
+          </tr>
+        </thead>
+        <tbody id="res-tbody"></tbody>
+      </table>
+      <div class="rank-reward" id="res-rank-box"></div>
+      <div class="modal-actions">
+        <button class="btn-icon" onclick="closeModalToLobby()">Back to Lobby</button>
+        <button class="btn-play" style="width:auto;padding:10px 22px;" onclick="rematch()">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================
+       SOUND ENGINE (Web Audio API)
+       ========================================================= */
+    const Sound = (() => {
+      let ctx = null;
+      let muted = false;
+
+      function ensureCtx() {
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) ctx = new AudioCtx();
+        }
+        if (ctx && ctx.state === 'suspended') ctx.resume();
+      }
+
+      function tone(freq, dur, type = 'sine', vol = 0.08, slideTo = null) {
+        if (muted) return;
+        ensureCtx();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+        if (slideTo) {
+          osc.frequency.exponentialRampToValueAtTime(slideTo, ctx.currentTime + dur);
+        }
+        gain.gain.setValueAtTime(vol, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + dur);
+      }
+
+      return {
+        toggleMute() {
+          muted = !muted;
+          return muted;
+        },
+        move: () => tone(240, 0.04, 'triangle', 0.04),
+        rotate: () => tone(420, 0.05, 'sine', 0.05, 520),
+        drop: () => tone(150, 0.08, 'square', 0.06, 75),
+        hold: () => tone(330, 0.06, 'triangle', 0.05, 440),
+        clear: (lines) => {
+          const base = [440, 523, 659, 880][Math.min(lines - 1, 3)] || 440;
+          tone(base, 0.14, 'triangle', 0.1, base * 1.25);
+        },
+        bomb: () => {
+          tone(180, 0.22, 'sawtooth', 0.12, 55);
+          setTimeout(() => tone(520, 0.15, 'triangle', 0.08, 760), 60);
+        },
+        ko: () => {
+          tone(220, 0.25, 'sawtooth', 0.12, 60);
+          setTimeout(() => tone(140, 0.3, 'square', 0.1, 50), 90);
+        },
+        win: () => {
+          [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, 0.18, 'triangle', 0.1), i * 95));
+        },
+        lose: () => {
+          [392, 349, 311, 261].forEach((f, i) => setTimeout(() => tone(f, 0.2, 'sawtooth', 0.08), i * 110));
+        }
+      };
+    })();
+
+    /* =========================================================
+       PROFILE & RANK PROGRESSION
+       ========================================================= */
+    const Profile = (() => {
+      const KEY = 'tetris_battle_tribute_v1';
+      let data = { rank: 1, stars: 0, wins: 0 };
+      try {
+        const saved = JSON.parse(localStorage.getItem(KEY));
+        if (saved && typeof saved.rank === 'number') data = saved;
+      } catch (e) {}
+
+      function save() {
+        localStorage.setItem(KEY, JSON.stringify(data));
+        render();
+      }
+
+      function render() {
+        document.getElementById('ui-rank').textContent = data.rank;
+        const filled = '★'.repeat(data.stars);
+        const empty = '☆'.repeat(5 - data.stars);
+        document.getElementById('ui-stars').textContent = filled + empty;
+        document.getElementById('ui-wins').textContent = data.wins;
+      }
+
+      function applyMatchResult(won) {
+        let msg = '';
+        if (won) {
+          data.wins++;
+          data.stars++;
+          if (data.stars >= 5) {
+            data.rank++;
+            data.stars = 0;
+            msg = `🎉 RANK UP! You reached Rank ${data.rank}!`;
+          } else {
+            msg = `★ +1 Star! (${data.stars}/5 to Rank ${data.rank + 1})`;
+          }
+        } else {
+          if (data.rank >= 3 && data.stars > 0) {
+            data.stars--;
+            msg = `☆ -1 Star (${data.stars}/5)`;
+          } else {
+            msg = `No star lost. Keep practicing!`;
+          }
+        }
+        save();
+        return msg;
+      }
+
+      render();
+      return { get: () => data, applyMatchResult, render };
+    })();
+
+    /* =========================================================
+       TETRIS ENGINE CONSTANTS & SRS
+       ========================================================= */
+    const COLS = 10;
+    const ROWS = 22; // 20 visible (2..21) + 2 hidden buffer (0..1)
+    const VISIBLE_START = 2;
+
+    const COLORS = {
+      I: '#06b6d4',
+      O: '#eab308',
+      T: '#a855f7',
+      S: '#22c55e',
+      Z: '#ef4444',
+      J: '#3b82f6',
+      L: '#f97316',
+      G: '#64748b', // Garbage
+      B: '#dc2626', // Bomb in garbage
+      M: '#475569'  // Map obstacle
+    };
+
+    const SHAPES = {
+      I: [
+        [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],
+        [[0,0,1,0],[0,0,1,0],[0,0,1,0],[0,0,1,0]],
+        [[0,0,0,0],[0,0,0,0],[1,1,1,1],[0,0,0,0]],
+        [[0,1,0,0],[0,1,0,0],[0,1,0,0],[0,1,0,0]]
+      ],
+      O: [
+        [[1,1],[1,1]],
+        [[1,1],[1,1]],
+        [[1,1],[1,1]],
+        [[1,1],[1,1]]
+      ],
+      T: [
+        [[0,1,0],[1,1,1],[0,0,0]],
+        [[0,1,0],[0,1,1],[0,1,0]],
+        [[0,0,0],[1,1,1],[0,1,0]],
+        [[0,1,0],[1,1,0],[0,1,0]]
+      ],
+      S: [
+        [[0,1,1],[1,1,0],[0,0,0]],
+        [[0,1,0],[0,1,1],[0,0,1]],
+        [[0,0,0],[0,1,1],[1,1,0]],
+        [[1,0,0],[1,1,0],[0,1,0]]
+      ],
+      Z: [
+        [[1,1,0],[0,1,1],[0,0,0]],
+        [[0,0,1],[0,1,1],[0,1,0]],
+        [[0,0,0],[1,1,0],[0,1,1]],
+        [[0,1,0],[1,1,0],[1,0,0]]
+      ],
+      J: [
+        [[1,0,0],[1,1,1],[0,0,0]],
+        [[0,1,1],[0,1,0],[0,1,0]],
+        [[0,0,0],[1,1,1],[0,0,1]],
+        [[0,1,0],[0,1,0],[1,1,0]]
+      ],
+      L: [
+        [[0,0,1],[1,1,1],[0,0,0]],
+        [[0,1,0],[0,1,0],[0,1,1]],
+        [[0,0,0],[1,1,1],[1,0,0]],
+        [[1,1,0],[0,1,0],[0,1,0]]
+      ]
+    };
+
+    const JLSTZ_KICKS = {
+      '0>1': [[0,0],[-1,0],[-1,-1],[0,2],[-1,2]],
+      '1>0': [[0,0],[1,0],[1,1],[0,-2],[1,-2]],
+      '1>2': [[0,0],[1,0],[1,1],[0,-2],[1,-2]],
+      '2>1': [[0,0],[-1,0],[-1,-1],[0,2],[-1,2]],
+      '2>3': [[0,0],[1,0],[1,-1],[0,2],[1,2]],
+      '3>2': [[0,0],[-1,0],[-1,1],[0,-2],[-1,-2]],
+      '3>0': [[0,0],[-1,0],[-1,1],[0,-2],[-1,-2]],
+      '0>3': [[0,0],[1,0],[1,-1],[0,2],[1,2]]
+    };
+
+    const I_KICKS = {
+      '0>1': [[0,0],[-2,0],[1,0],[-2,1],[1,-2]],
+      '1>0': [[0,0],[2,0],[-1,0],[2,-1],[-1,2]],
+      '1>2': [[0,0],[-1,0],[2,0],[-1,-2],[2,1]],
+      '2>1': [[0,0],[1,0],[-2,0],[1,2],[-2,-1]],
+      '2>3': [[0,0],[2,0],[-1,0],[2,-1],[-1,2]],
+      '3>2': [[0,0],[-2,0],[1,0],[-2,1],[1,-2]],
+      '3>0': [[0,0],[1,0],[-2,0],[1,2],[-2,-1]],
+      '0>3': [[0,0],[-1,0],[2,0],[-1,-2],[2,1]]
+    };
+
+    const MAPS = {
+      fortress: [
+        'M........M',
+        'MM......MM',
+        'MMM....MMM',
+        'MM..BB..MM',
+        'M...GG...M'
+      ],
+      stairs: [
+        'M.........',
+        'MM........',
+        'MMM.......',
+        'MMMM.B....',
+        'MMMMMG....',
+        'MMMMMGG...'
+      ],
+      hourglass: [
+        'MM......MM',
+        '.MM....MM.',
+        '..MMBBMM..',
+        '.MM....MM.',
+        'MM......MM'
+      ],
+      bombpit: [
+        'M.B....B.M',
+        'M.G....G.M',
+        'MMGB..BGMM',
+        'MMGGGGGGMM'
+      ]
+    };
+
+    /* =========================================================
+       TETRIS PLAYER INSTANCE (Used for Human & AI)
+       ========================================================= */
+    class TetrisPlayer {
+      constructor(id, name, isHuman = false, mapKey = null) {
+        this.id = id;
+        this.name = name;
+        this.isHuman = isHuman;
+        this.grid = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+        this.bag = [];
+        this.nextQueue = [];
+        this.hold = null;
+        this.canHold = true;
+        this.active = null;
+
+        this.kos = 0;
+        this.lines = 0;
+        this.sent = 0;
+        this.combo = -1;
+        this.b2b = false;
+
+        this.pendingGarbage = []; // array of { lines, fromId }
+        this.lastAttackerId = null;
+        this.koFreezeTimer = 0;
+        this.finished = false;
+        this.finishTime = null;
+        this.lastMoveWasRotate = false;
+
+        if (mapKey && MAPS[mapKey]) {
+          this.loadMap(MAPS[mapKey]);
+        }
+        this.refillQueue();
+        this.spawnPiece();
+      }
+
+      loadMap(pattern) {
+        const startRow = ROWS - pattern.length;
+        for (let r = 0; r < pattern.length; r++) {
+          for (let c = 0; c < COLS; c++) {
+            const ch = pattern[r][c];
+            if (ch !== '.') {
+              this.grid[startRow + r][c] = ch;
+            }
+          }
+        }
+      }
+
+      refillBag() {
+        const pieces = ['I', 'O', 'T', 'S', 'Z', 'J', 'L'];
+        for (let i = pieces.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [pieces[i], pieces[j]] = [pieces[j], pieces[i]];
+        }
+        this.bag.push(...pieces);
+      }
+
+      refillQueue() {
+        while (this.nextQueue.length < 5) {
+          if (this.bag.length === 0) this.refillBag();
+          this.nextQueue.push(this.bag.shift());
+        }
+      }
+
+      spawnPiece(typeOverride = null) {
+        const type = typeOverride || this.nextQueue.shift();
+        this.refillQueue();
+        const rot = 0;
+        const matrix = SHAPES[type][rot];
+        const x = Math.floor((COLS - matrix[0].length) / 2);
+        const y = type === 'I' ? 0 : 1;
+        this.active = { type, rot, x, y };
+        this.canHold = true;
+        this.lastMoveWasRotate = false;
+
+        if (!this.isValid(x, y, rot, type)) {
+          this.handleTopOut();
+        }
+      }
+
+      isValid(x, y, rot, type = this.active.type) {
+        const m = SHAPES[type][rot];
+        for (let r = 0; r < m.length; r++) {
+          for (let c = 0; c < m[r].length; c++) {
+            if (!m[r][c]) continue;
+            const nx = x + c;
+            const ny = y + r;
+            if (nx < 0 || nx >= COLS || ny >= ROWS) return false;
+            if (ny >= 0 && this.grid[ny][nx] !== null) return false;
+          }
+        }
+        return true;
+      }
+
+      move(dx, dy) {
+        if (!this.active || this.koFreezeTimer > 0 || this.finished) return false;
+        if (this.isValid(this.active.x + dx, this.active.y + dy, this.active.rot)) {
+          this.active.x += dx;
+          this.active.y += dy;
+          this.lastMoveWasRotate = false;
+          if (this.isHuman && dx !== 0) Sound.move();
+          return true;
+        }
+        return false;
+      }
+
+      rotate(dir) {
+        if (!this.active || this.koFreezeTimer > 0 || this.finished) return false;
+        if (this.active.type === 'O') return true;
+        const oldRot = this.active.rot;
+        const newRot = (oldRot + dir + 4) % 4;
+        const kickTable = this.active.type === 'I' ? I_KICKS : JLSTZ_KICKS;
+        const kicks = kickTable[`${oldRot}>${newRot}`] || [[0,0]];
+        for (const [kx, ky] of kicks) {
+          if (this.isValid(this.active.x + kx, this.active.y + ky, newRot)) {
+            this.active.x += kx;
+            this.active.y += ky;
+            this.active.rot = newRot;
+            this.lastMoveWasRotate = true;
+            if (this.isHuman) Sound.rotate();
+            return true;
+          }
+        }
+        return false;
+      }
+
+      holdPiece() {
+        if (!this.active || !this.canHold || this.koFreezeTimer > 0 || this.finished) return false;
+        const curType = this.active.type;
+        if (this.hold === null) {
+          this.hold = curType;
+          this.spawnPiece();
+        } else {
+          const prevHold = this.hold;
+          this.hold = curType;
+          this.spawnPiece(prevHold);
+        }
+        this.canHold = false;
+        if (this.isHuman) Sound.hold();
+        return true;
+      }
+
+      getGhostY() {
+        if (!this.active) return 0;
+        let gy = this.active.y;
+        while (this.isValid(this.active.x, gy + 1, this.active.rot)) gy++;
+        return gy;
+      }
+
+      hardDrop() {
+        if (!this.active || this.koFreezeTimer > 0 || this.finished) return;
+        this.active.y = this.getGhostY();
+        if (this.isHuman) Sound.drop();
+        this.lockPiece();
+      }
+
+      checkTSpin() {
+        if (this.active.type !== 'T' || !this.lastMoveWasRotate) return false;
+        const cx = this.active.x + 1;
+        const cy = this.active.y + 1;
+        const corners = [
+          [cx - 1, cy - 1], [cx + 1, cy - 1],
+          [cx - 1, cy + 1], [cx + 1, cy + 1]
+        ];
+        let filled = 0;
+        for (const [x, y] of corners) {
+          if (x < 0 || x >= COLS || y < 0 || y >= ROWS || this.grid[y][x] !== null) filled++;
+        }
+        return filled >= 3;
+      }
+
+      lockPiece() {
+        const tSpin = this.checkTSpin();
+        const m = SHAPES[this.active.type][this.active.rot];
+        for (let r = 0; r < m.length; r++) {
+          for (let c = 0; c < m[r].length; c++) {
+            if (!m[r][c]) continue;
+            const gx = this.active.x + c;
+            const gy = this.active.y + r;
+            if (gy >= 0 && gy < ROWS) {
+              this.grid[gy][gx] = this.active.type;
+            }
+          }
+        }
+
+        // Line clears & Bomb Chain logic
+        const clearedRows = [];
+        for (let r = 0; r < ROWS; r++) {
+          if (this.grid[r].every(cell => cell !== null)) {
+            clearedRows.push(r);
+          }
+        }
+
+        let bombTriggered = false;
+        if (clearedRows.length > 0) {
+          // Check if any cleared row had a Bomb ('B')
+          const extraRows = new Set(clearedRows);
+          for (const r of clearedRows) {
+            if (this.grid[r].includes('B')) {
+              bombTriggered = true;
+              // Detonate touching garbage rows beneath or above!
+              for (let dr = r + 1; dr < ROWS; dr++) {
+                if (this.grid[dr].includes('G') || this.grid[dr].includes('B')) {
+                  extraRows.add(dr);
+                  if (!this.grid[dr].includes('B')) break; // chain through bombs, plus 1 garbage layer
+                } else {
+                  break;
+                }
+              }
+            }
+          }
+
+          const sortedDesc = Array.from(extraRows).sort((a, b) => b - a);
+          for (const r of sortedDesc) {
+            this.grid.splice(r, 1);
+          }
+          for (let i = 0; i < sortedDesc.length; i++) {
+            this.grid.unshift(Array(COLS).fill(null));
+          }
+
+          const baseLines = clearedRows.length;
+          this.lines += baseLines;
+          this.combo++;
+
+          // Calculate attack power (Tetris Battle style)
+          let attack = 0;
+          let label = '';
+          if (tSpin) {
+            attack = baseLines * 2;
+            label = `T-SPIN ${['', 'SINGLE', 'DOUBLE', 'TRIPLE'][baseLines] || ''}!`;
+          } else if (baseLines === 4) {
+            attack = 4;
+            label = 'TETRIS!';
+          } else if (baseLines === 3) {
+            attack = 2;
+            label = 'TRIPLE!';
+          } else if (baseLines === 2) {
+            attack = 1;
+            label = 'DOUBLE!';
+          }
+
+          if (bombTriggered) {
+            attack += 1;
+            label = '💣 BOMB CHAIN!';
+          }
+
+          // Back-to-back bonus
+          const isDifficult = baseLines === 4 || tSpin;
+          if (isDifficult && this.b2b) {
+            attack += 1;
+            label = 'B2B ' + label;
+          }
+          if (baseLines > 0) this.b2b = isDifficult;
+
+          // Combo bonus
+          if (this.combo >= 1) {
+            const comboBonus = this.combo >= 5 ? 3 : this.combo >= 3 ? 2 : 1;
+            attack += comboBonus;
+            if (!label) label = `${this.combo} COMBO!`;
+          }
+
+          if (this.isHuman) {
+            if (bombTriggered) Sound.bomb();
+            else Sound.clear(baseLines);
+            if (label) showPlayerCallout(label);
+          }
+
+          // Cancel incoming garbage first, then send remainder
+          if (Match.mode !== 'sprint4p' && attack > 0) {
+            let remaining = attack;
+            while (remaining > 0 && this.pendingGarbage.length > 0) {
+              const first = this.pendingGarbage[0];
+              if (first.lines <= remaining) {
+                remaining -= first.lines;
+                this.pendingGarbage.shift();
+              } else {
+                first.lines -= remaining;
+                remaining = 0;
+              }
+            }
+            if (remaining > 0) {
+              this.sent += remaining;
+              Match.sendGarbage(this, remaining);
+            }
+          }
+
+          // Check Sprint 4P win
+          if (Match.mode === 'sprint4p' && this.lines >= 40) {
+            this.lines = 40;
+            this.finished = true;
+            this.finishTime = Match.elapsed;
+            Match.checkSprintEnd();
+            return;
+          }
+        } else {
+          this.combo = -1;
+          // Apply pending garbage only when no lines were cleared
+          if (Match.mode !== 'sprint4p' && this.pendingGarbage.length > 0) {
+            this.applyPendingGarbage();
+          }
+        }
+
+        if (!this.finished) {
+          this.spawnPiece();
+        }
+      }
+
+      applyPendingGarbage() {
+        // Apply up to 6 rows at once so it feels fair
+        let toAdd = 0;
+        let attacker = null;
+        while (this.pendingGarbage.length > 0 && toAdd < 6) {
+          const item = this.pendingGarbage[0];
+          const take = Math.min(item.lines, 6 - toAdd);
+          toAdd += take;
+          attacker = item.fromId;
+          item.lines -= take;
+          if (item.lines <= 0) this.pendingGarbage.shift();
+        }
+        if (attacker) this.lastAttackerId = attacker;
+
+        // Check if pushing up causes top out
+        for (let r = 0; r < toAdd; r++) {
+          if (this.grid[r].some(c => c !== null)) {
+            // Will top out after shifting
+            break;
+          }
+        }
+
+        const bombCol = Math.floor(Math.random() * COLS);
+        for (let i = 0; i < toAdd; i++) {
+          this.grid.shift();
+          const row = Array(COLS).fill('G');
+          // One bomb in the column (classic Tetris Battle style)
+          row[bombCol] = 'B';
+          this.grid.push(row);
+        }
+
+        // If top buffer has blocks stacked high, trigger KO if piece can't spawn next
+      }
+
+      handleTopOut() {
+        if (Match.mode === 'sprint4p') {
+          // In Sprint, topping out just clears top half with a short stun
+          this.clearUpperStack();
+          this.koFreezeTimer = 0.8;
+          this.spawnPiece();
+          return;
+        }
+
+        // Battle Mode KO!
+        if (this.lastAttackerId) {
+          const attacker = Match.players.find(p => p.id === this.lastAttackerId);
+          if (attacker && attacker !== this) {
+            attacker.kos++;
+          }
+        } else {
+          // Award KO to random rival if self-topped-out
+          const others = Match.players.filter(p => p.id !== this.id);
+          if (others.length > 0) {
+            others[Math.floor(Math.random() * others.length)].kos++;
+          }
+        }
+
+        this.pendingGarbage = [];
+        this.clearUpperStack();
+        this.koFreezeTimer = 1.1;
+
+        if (this.isHuman) {
+          Sound.ko();
+          document.getElementById('player-ko-banner').classList.add('show');
+          setTimeout(() => {
+            document.getElementById('player-ko-banner').classList.remove('show');
+          }, 1100);
+        }
+
+        // Respawn cleanly
+        const type = this.nextQueue.shift();
+        this.refillQueue();
+        this.active = { type, rot: 0, x: 3, y: 1 };
+      }
+
+      clearUpperStack() {
+        // Keep bottom 6 rows (cleared of garbage) or wipe top 14 rows so match continues
+        for (let r = 0; r < ROWS - 6; r++) {
+          this.grid[r].fill(null);
+        }
+        // Also clear any top blocks in row ROWS-6 if still full
+        for (let r = ROWS - 6; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            if (this.grid[r][c] === 'G' || this.grid[r][c] === 'B') {
+              this.grid[r][c] = null;
+            }
+          }
+        }
+      }
+
+      getTotalPendingGarbage() {
+        return this.pendingGarbage.reduce((sum, g) => sum + g.lines, 0);
+      }
+    }
+
+    /* =========================================================
+       AI OPPONENT BRAIN
+       ========================================================= */
+    function runAIStep(ai) {
+      if (!ai.active || ai.koFreezeTimer > 0 || ai.finished) return;
+
+      const type = ai.active.type;
+      let bestScore = -Infinity;
+      let bestMove = null;
+
+      for (let rot = 0; rot < 4; rot++) {
+        const m = SHAPES[type][rot];
+        const width = m[0].length;
+        for (let x = -2; x <= COLS; x++) {
+          if (!ai.isValid(x, ai.active.y, rot, type)) continue;
+          let y = ai.active.y;
+          while (ai.isValid(x, y + 1, rot, type)) y++;
+
+          // Simulate placement
+          const sim = ai.grid.map(row => row.slice());
+          let validPlacement = true;
+          for (let r = 0; r < m.length; r++) {
+            for (let c = 0; c < width; c++) {
+              if (!m[r][c]) continue;
+              const gy = y + r;
+              const gx = x + c;
+              if (gy < 0 || gy >= ROWS || gx < 0 || gx >= COLS) {
+                validPlacement = false;
+                break;
+              }
+              sim[gy][gx] = type;
+            }
+          }
+          if (!validPlacement) continue;
+
+          const score = evaluateBoard(sim);
+          if (score > bestScore) {
+            bestScore = score;
+            bestMove = { rot, x, y };
+          }
+        }
+      }
+
+      if (bestMove) {
+        ai.active.rot = bestMove.rot;
+        ai.active.x = bestMove.x;
+        ai.active.y = bestMove.y;
+        ai.lockPiece();
+      } else {
+        ai.hardDrop();
+      }
+    }
+
+    function evaluateBoard(grid) {
+      let aggregateHeight = 0;
+      let holes = 0;
+      let bumpiness = 0;
+      let completedLines = 0;
+      let bombClearedBonus = 0;
+      const heights = Array(COLS).fill(0);
+
+      for (let r = 0; r < ROWS; r++) {
+        if (grid[r].every(cell => cell !== null)) {
+          completedLines++;
+          if (grid[r].includes('B')) bombClearedBonus += 4;
+        }
+      }
+
+      for (let c = 0; c < COLS; c++) {
+        let blockFound = false;
+        for (let r = 0; r < ROWS; r++) {
+          if (grid[r][c] !== null) {
+            if (!blockFound) {
+              heights[c] = ROWS - r;
+              aggregateHeight += heights[c];
+              blockFound = true;
+            }
+          } else if (blockFound) {
+            holes++;
+          }
+        }
+      }
+
+      for (let c = 0; c < COLS - 1; c++) {
+        bumpiness += Math.abs(heights[c] - heights[c + 1]);
+      }
+
+      return (
+        completedLines * 0.78 +
+        bombClearedBonus * 0.65 -
+        aggregateHeight * 0.51 -
+        holes * 0.85 -
+        bumpiness * 0.22
+      );
+    }
+
+    /* =========================================================
+       MATCH CONTROLLER
+       ========================================================= */
+    const Match = {
+      mode: '2p',
+      mapKey: 'fortress',
+      active: false,
+      paused: false,
+      players: [],
+      human: null,
+      targetIndex: 1, // Index in Match.players for 6P targeting
+      timeLeft: 120,
+      elapsed: 0,
+      gravityTimer: 0,
+      aiTimer: 0,
+      aiInterval: 0.62,
+      lastTime: 0,
+      rafId: null,
+
+      sendGarbage(sender, lines) {
+        if (this.mode === 'sprint4p') return;
+        const rivals = this.players.filter(p => p.id !== sender.id);
+        if (rivals.length === 0) return;
+
+        let target;
+        if (sender.isHuman && this.mode === '6p') {
+          target = this.players[this.targetIndex] || rivals[0];
+          if (target.id === sender.id) target = rivals[0];
+        } else {
+          target = rivals[Math.floor(Math.random() * rivals.length)];
+        }
+
+        target.pendingGarbage.push({ lines, fromId: sender.id });
+        target.lastAttackerId = sender.id;
+      },
+
+      checkSprintEnd() {
+        const finishedAll = this.players.every(p => p.finished);
+        if (this.human.finished || finishedAll) {
+          this.endMatch();
+        }
+      },
+
+      endMatch() {
+        if (!this.active) return;
+        this.active = false;
+        cancelAnimationFrame(this.rafId);
+
+        const tbody = document.getElementById('res-tbody');
+        tbody.innerHTML = '';
+
+        const sorted = [...this.players].sort((a, b) => {
+          if (this.mode === 'sprint4p') {
+            if (a.finished && !b.finished) return -1;
+            if (!a.finished && b.finished) return 1;
+            if (a.finished && b.finished) return a.finishTime - b.finishTime;
+            return b.lines - a.lines;
+          }
+          if (b.kos !== a.kos) return b.kos - a.kos;
+          if (b.sent !== a.sent) return b.sent - a.sent;
+          return b.lines - a.lines;
+        });
+
+        const myRank = sorted.findIndex(p => p.isHuman) + 1;
+        const tied = this.mode !== 'sprint4p' && this.players.some(p => !p.isHuman &&
+          p.kos === this.human.kos && p.sent === this.human.sent && p.lines === this.human.lines) && myRank === 1;
+        const won = myRank === 1 && !tied;
+
+        document.getElementById('res-col-main').textContent = this.mode === 'sprint4p' ? 'Status' : 'KOs';
+
+        sorted.forEach((p, idx) => {
+          const tr = document.createElement('tr');
+          if (p.isHuman) tr.className = 'me';
+          const mainCol = this.mode === 'sprint4p'
+            ? (p.finished ? `${p.finishTime.toFixed(1)}s` : `${p.lines}/40`)
+            : p.kos;
+          tr.innerHTML = `
+            <td>${idx + 1}</td>
+            <td>${p.name}${p.isHuman ? ' (You)' : ''}</td>
+            <td>${mainCol}</td>
+            <td>${p.sent}</td>
+            <td>${p.lines}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        document.getElementById('res-title').textContent = tied ? '🤝 DRAW' : won ? '🏆 VICTORY!' : (myRank <= 2 && this.mode === '6p' ? '🥈 GOOD MATCH!' : 'DEFEAT');
+        document.getElementById('res-title').style.color = won ? 'var(--accent-gold)' : 'var(--accent-red)';
+        document.getElementById('res-subtitle').textContent = `Finished #${myRank} out of ${this.players.length} players`;
+
+        const rewardMsg = tied ? 'Draw: no stars won or lost.' : Profile.applyMatchResult(won);
+        document.getElementById('res-rank-box').textContent = rewardMsg;
+
+        if (won) Sound.win(); else Sound.lose();
+        document.getElementById('result-modal').classList.add('show');
+      }
+    };
+
+    /* =========================================================
+       RENDERING
+       ========================================================= */
+    const playerCanvas = document.getElementById('canvas-player');
+    const playerCtx = playerCanvas.getContext('2d');
+    const holdCanvas = document.getElementById('canvas-hold');
+    const holdCtx = holdCanvas.getContext('2d');
+    const nextCanvas = document.getElementById('canvas-next');
+    const nextCtx = nextCanvas.getContext('2d');
+    let oppCanvases = [];
+
+    function drawCell(ctx, x, y, size, type, alpha = 1) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = COLORS[type] || '#64748b';
+      ctx.fillRect(x + 1, y + 1, size - 2, size - 2);
+
+      // Subtle bevel highlight
+      ctx.fillStyle = 'rgba(255,255,255,0.22)';
+      ctx.fillRect(x + 1, y + 1, size - 2, Math.max(2, size * 0.18));
+
+      if (type === 'B') {
+        // Bomb visual
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(x + size / 2, y + size / 2, size * 0.28, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = `bold ${Math.floor(size * 0.55)}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('💣', x + size / 2, y + size / 2 + 1);
+      }
+      ctx.restore();
+    }
+
+    function renderBoard(ctx, player, cellSize) {
+      const w = COLS * cellSize;
+      const h = (ROWS - VISIBLE_START) * cellSize;
+      ctx.fillStyle = '#070b16';
+      ctx.fillRect(0, 0, w, h);
+
+      // Faint grid
+      ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+      ctx.lineWidth = 1;
+      for (let c = 1; c < COLS; c++) {
+        ctx.beginPath();
+        ctx.moveTo(c * cellSize, 0);
+        ctx.lineTo(c * cellSize, h);
+        ctx.stroke();
+      }
+      for (let r = 1; r < ROWS - VISIBLE_START; r++) {
+        ctx.beginPath();
+        ctx.moveTo(0, r * cellSize);
+        ctx.lineTo(w, r * cellSize);
+        ctx.stroke();
+      }
+
+      // Locked cells
+      for (let r = VISIBLE_START; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const cell = player.grid[r][c];
+          if (cell) {
+            drawCell(ctx, c * cellSize, (r - VISIBLE_START) * cellSize, cellSize, cell);
+          }
+        }
+      }
+
+      // Ghost & Active piece
+      if (player.active && player.koFreezeTimer <= 0 && !player.finished) {
+        const m = SHAPES[player.active.type][player.active.rot];
+        if (player.isHuman) {
+          const gy = player.getGhostY();
+          for (let r = 0; r < m.length; r++) {
+            for (let c = 0; c < m[r].length; c++) {
+              if (!m[r][c]) continue;
+              const vy = gy + r - VISIBLE_START;
+              if (vy >= 0) {
+                drawCell(ctx, (player.active.x + c) * cellSize, vy * cellSize, cellSize, player.active.type, 0.22);
+              }
+            }
+          }
+        }
+
+        for (let r = 0; r < m.length; r++) {
+          for (let c = 0; c < m[r].length; c++) {
+            if (!m[r][c]) continue;
+            const vy = player.active.y + r - VISIBLE_START;
+            if (vy >= 0) {
+              drawCell(ctx, (player.active.x + c) * cellSize, vy * cellSize, cellSize, player.active.type, 1);
+            }
+          }
+        }
+      }
+    }
+
+    function drawMiniPiece(ctx, type, offsetX, offsetY, cellSize) {
+      if (!type) return;
+      const m = SHAPES[type][0];
+      const w = m[0].length * cellSize;
+      const h = m.length * cellSize;
+      const sx = offsetX - w / 2;
+      const sy = offsetY - h / 2;
+      for (let r = 0; r < m.length; r++) {
+        for (let c = 0; c < m[r].length; c++) {
+          if (m[r][c]) {
+            drawCell(ctx, sx + c * cellSize, sy + r * cellSize, cellSize, type);
+          }
+        }
+      }
+    }
+
+    function renderAll() {
+      const p = Match.human;
+      renderBoard(playerCtx, p, 22);
+
+      // Hold & Next
+      holdCtx.clearRect(0, 0, holdCanvas.width, holdCanvas.height);
+      if (p.hold) drawMiniPiece(holdCtx, p.hold, 35, 28, 13);
+
+      nextCtx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
+      for (let i = 0; i < 5; i++) {
+        drawMiniPiece(nextCtx, p.nextQueue[i], 35, 30 + i * 56, 13);
+      }
+
+      // Stats HUD
+      document.getElementById('stat-kos').textContent = Match.mode === 'sprint4p' ? `${p.lines}/40` : p.kos;
+      document.getElementById('stat-sent').textContent = p.sent;
+      document.getElementById('stat-lines').textContent = p.lines;
+      document.getElementById('stat-combo').textContent = Math.max(0, p.combo);
+
+      const gPct = Math.min(100, (p.getTotalPendingGarbage() / 12) * 100);
+      document.getElementById('player-garbage-fill').style.height = gPct + '%';
+
+      // Timer
+      const timerEl = document.getElementById('hud-timer');
+      if (Match.mode === 'sprint4p') {
+        timerEl.textContent = Match.elapsed.toFixed(1) + 's';
+        timerEl.classList.remove('urgent');
+      } else {
+        const t = Math.max(0, Math.ceil(Match.timeLeft));
+        const mins = String(Math.floor(t / 60)).padStart(2, '0');
+        const secs = String(t % 60).padStart(2, '0');
+        timerEl.textContent = `${mins}:${secs}`;
+        timerEl.classList.toggle('urgent', t <= 15);
+      }
+
+      // Opponents
+      const oppCell = Match.mode === '2p' || Match.mode === 'maps' ? 20 : 11;
+      oppCanvases.forEach(({ player, canvas, ctx, koEl, linesEl, card }) => {
+        renderBoard(ctx, player, oppCell);
+        koEl.textContent = Match.mode === 'sprint4p' ? `${player.lines}/40` : `KO: ${player.kos}`;
+        linesEl.textContent = `Sent: ${player.sent}`;
+        card.classList.toggle('targeted', Match.mode === '6p' && Match.players[Match.targetIndex]?.id === player.id);
+        card.classList.toggle('finished', player.finished);
+      });
+    }
+
+    let calloutTimeout = null;
+    function showPlayerCallout(text) {
+      const el = document.getElementById('player-callout');
+      el.textContent = text;
+      el.classList.add('active');
+      clearTimeout(calloutTimeout);
+      calloutTimeout = setTimeout(() => el.classList.remove('active'), 850);
+    }
+
+    /* =========================================================
+       MAIN GAME LOOP & INPUTS
+       ========================================================= */
+    function gameLoop(ts) {
+      if (!Match.active) return;
+      const dt = Math.min(0.1, (ts - Match.lastTime) / 1000);
+      Match.lastTime = ts;
+
+      if (!Match.paused) {
+        Match.elapsed += dt;
+        if (Match.mode !== 'sprint4p') {
+          Match.timeLeft -= dt;
+          if (Match.timeLeft <= 0) {
+            Match.timeLeft = 0;
+            renderAll();
+            Match.endMatch();
+            return;
+          }
+        }
+
+        // Freeze timers
+        Match.players.forEach(p => {
+          if (p.koFreezeTimer > 0) p.koFreezeTimer = Math.max(0, p.koFreezeTimer - dt);
+        });
+
+        // Human gravity
+        Match.gravityTimer += dt;
+        const gravSpeed = 0.72;
+        if (Match.gravityTimer >= gravSpeed) {
+          Match.gravityTimer = 0;
+          if (!Match.human.move(0, 1)) {
+            Match.human.lockPiece();
+          }
+        }
+
+        // AI step
+        Match.aiTimer += dt;
+        if (Match.aiTimer >= Match.aiInterval) {
+          Match.aiTimer = 0;
+          Match.players.forEach(p => {
+            if (!p.isHuman) runAIStep(p);
+          });
+        }
+      }
+
+      renderAll();
+      Match.rafId = requestAnimationFrame(gameLoop);
+    }
+
+    function startMatch(mode) {
+      Match.mode = mode;
+      Match.paused = false;
+      Match.timeLeft = 120;
+      Match.elapsed = 0;
+      Match.gravityTimer = 0;
+      Match.aiTimer = 0;
+
+      const diff = document.getElementById('ai-difficulty').value;
+      Match.aiInterval = diff === 'easy' ? 0.92 : diff === 'hard' ? 0.36 : 0.60;
+
+      const mapKey = mode === 'maps' ? Match.mapKey : null;
+      Match.human = new TetrisPlayer('p0', 'You', true, mapKey);
+      Match.players = [Match.human];
+
+      const oppNames = ['Blaze', 'Nova', 'Kuro', 'Pixel', 'Vortex'];
+      const oppCount = (mode === '2p' || mode === 'maps') ? 1 : (mode === 'sprint4p' ? 3 : 5);
+      for (let i = 0; i < oppCount; i++) {
+        Match.players.push(new TetrisPlayer(`ai${i}`, oppNames[i], false, mapKey));
+      }
+      Match.targetIndex = 1;
+
+      // Setup UI
+      const titles = {
+        '2p': '2P Battle (1v1)',
+        '6p': '6P Battle',
+        'sprint4p': 'Sprint 4P (Race to 40)',
+        'maps': `Maps Battle (${Match.mapKey.toUpperCase()})`
+      };
+      document.getElementById('hud-mode-name').textContent = titles[mode];
+      document.getElementById('lbl-ko-or-lines').textContent = mode === 'sprint4p' ? 'Goal' : 'KOs';
+      document.getElementById('btn-target').style.display = mode === '6p' ? 'inline-block' : 'none';
+      document.getElementById('btn-pause').textContent = '⏸ Pause';
+
+      buildOpponentBoards();
+
+      document.getElementById('screen-lobby').classList.remove('active');
+      document.getElementById('screen-game').classList.add('active');
+      document.getElementById('result-modal').classList.remove('show');
+
+      Match.active = true;
+      Match.lastTime = performance.now();
+      Match.rafId = requestAnimationFrame(gameLoop);
+    }
+
+    function buildOpponentBoards() {
+      const grid = document.getElementById('opponents-grid');
+      grid.innerHTML = '';
+      oppCanvases = [];
+
+      const opps = Match.players.filter(p => !p.isHuman);
+      grid.className = 'opponents-grid ' + (opps.length === 1 ? 'cols-1' : opps.length === 3 ? 'cols-3' : 'cols-5');
+
+      const cell = opps.length === 1 ? 20 : 11;
+      const w = COLS * cell;
+      const h = (ROWS - VISIBLE_START) * cell;
+
+      opps.forEach((opp) => {
+        const card = document.createElement('div');
+        card.className = 'opp-card';
+        card.style.cursor = Match.mode === '6p' ? 'pointer' : 'default';
+        card.onclick = () => {
+          if (Match.mode === '6p') {
+            Match.targetIndex = Match.players.findIndex(p => p.id === opp.id);
+          }
+        };
+
+        const header = document.createElement('div');
+        header.className = 'opp-header';
+        header.innerHTML = `<span>🤖 ${opp.name}</span>`;
+        const koEl = document.createElement('span');
+        koEl.style.color = 'var(--accent-red)';
+        header.appendChild(koEl);
+
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        canvas.style.border = '1px solid #475569';
+        canvas.style.borderRadius = '4px';
+
+        const stats = document.createElement('div');
+        stats.className = 'opp-stats';
+        const linesEl = document.createElement('span');
+        stats.appendChild(linesEl);
+
+        card.appendChild(header);
+        card.appendChild(canvas);
+        card.appendChild(stats);
+        grid.appendChild(card);
+
+        oppCanvases.push({
+          player: opp,
+          canvas,
+          ctx: canvas.getContext('2d'),
+          koEl,
+          linesEl,
+          card
+        });
+      });
+    }
+
+    function cycleTarget() {
+      if (Match.mode !== '6p') return;
+      Match.targetIndex++;
+      if (Match.targetIndex >= Match.players.length) Match.targetIndex = 1;
+    }
+
+    function togglePause() {
+      if (!Match.active) return;
+      Match.paused = !Match.paused;
+      document.getElementById('btn-pause').textContent = Match.paused ? '▶ Resume' : '⏸ Pause';
+    }
+
+    function quitToLobby() {
+      Match.active = false;
+      cancelAnimationFrame(Match.rafId);
+      document.getElementById('screen-game').classList.remove('active');
+      document.getElementById('screen-lobby').classList.add('active');
+    }
+
+    function closeModalToLobby() {
+      document.getElementById('result-modal').classList.remove('show');
+      quitToLobby();
+    }
+
+    function rematch() {
+      document.getElementById('result-modal').classList.remove('show');
+      startMatch(Match.mode);
+    }
+
+    /* Map Selection */
+    document.querySelectorAll('.map-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.map-chip').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        Match.mapKey = btn.dataset.map;
+      });
+    });
+
+    /* Mute Button */
+    document.getElementById('btn-mute').addEventListener('click', (e) => {
+      const m = Sound.toggleMute();
+      e.target.textContent = m ? '🔇 Sound: OFF' : '🔊 Sound: ON';
+    });
+
+    /* Keyboard Controls */
+    window.addEventListener('keydown', (e) => {
+      if (!Match.active) return;
+      if (['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp', 'Space', 'Tab'].includes(e.code)) {
+        e.preventDefault();
+      }
+      if (e.code === 'KeyP' || e.code === 'Escape') {
+        togglePause();
+        return;
+      }
+      if (Match.paused) return;
+
+      const p = Match.human;
+      switch (e.code) {
+        case 'ArrowLeft': p.move(-1, 0); break;
+        case 'ArrowRight': p.move(1, 0); break;
+        case 'ArrowDown':
+          if (p.move(0, 1)) Match.gravityTimer = 0;
+          break;
+        case 'Space': p.hardDrop(); Match.gravityTimer = 0; break;
+        case 'ArrowUp':
+        case 'KeyX': p.rotate(1); break;
+        case 'KeyZ': p.rotate(-1); break;
+        case 'KeyC':
+        case 'ShiftLeft':
+        case 'ShiftRight': p.holdPiece(); break;
+        case 'Tab': cycleTarget(); break;
+      }
+    });
+  </script>
+</body>
+</html>
