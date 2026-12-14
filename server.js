@@ -34,10 +34,12 @@ function profile(data) {
 const save = (winner, losers) => db.record(winner, losers).catch(err => console.error(err.message));
 const MATCH_MS = Number(process.env.MATCH_MS) || 120000;
 
+const MAX_PLAYERS = 20; // every player receives every board, so very large rooms lag
+
 function lobby(code) {
   const room = rooms.get(code);
-  io.to(code).emit('lobby', { code, size: room.size, host: room.players[0],
-    names: room.players.map(id => room.profiles[id].name) });
+  io.to(code).emit('lobby', { code, host: room.players[0],
+    players: room.players.map(id => ({ id, name: room.profiles[id].name, ready: room.ready.has(id) })) });
 }
 
 // Same order as the results screen: KOs, then lines sent, then lines cleared
@@ -54,15 +56,17 @@ function finish(code) {
     save(room.profiles[first], rest.map(id => room.profiles[id]));
   }
   io.to(code).emit('end', room.stats);
+  room.ready.clear();
+  lobby(code);
 }
 
 function startGame(code) {
   const room = rooms.get(code);
   room.playing = true;
-  room.rematch = new Set();
+  room.ready.clear();
   room.stats = {};
   room.players.forEach(id => (room.stats[id] = { kos: 0, sent: 0, lines: 0 }));
-  io.to(code).emit('start', { size: room.size,
+  io.to(code).emit('start', {
     players: room.players.map(id => ({ id, name: room.profiles[id].name })) });
   room.timer = setTimeout(() => finish(code), MATCH_MS);
 }
@@ -77,7 +81,7 @@ io.on('connection', socket => {
     const room = current();
     if (room) {
       room.players = others();
-      room.rematch?.delete(socket.id);
+      room.ready.delete(socket.id);
       socket.to(code).emit('left', socket.id);
       // Quitting mid-match counts as a loss
       if (room.playing) save(null, [room.profiles[socket.id]]);
@@ -91,11 +95,11 @@ io.on('connection', socket => {
     code = null;
   }
 
-  socket.on('create', (data, size) => {
+  socket.on('create', data => {
     leave();
     do code = Math.random().toString(36).slice(2, 6).toUpperCase();
     while (rooms.has(code));
-    rooms.set(code, { size: size === 6 ? 6 : 2, players: [socket.id], playing: false,
+    rooms.set(code, { players: [socket.id], playing: false, ready: new Set(),
       profiles: { [socket.id]: profile(data) } });
     socket.join(code);
     lobby(code);
@@ -105,7 +109,7 @@ io.on('connection', socket => {
     const id = String(wanted).trim().toUpperCase();
     if (id === code) return;
     const room = rooms.get(id);
-    if (!room || room.playing || room.players.length >= room.size) {
+    if (!room || room.playing || room.players.length >= MAX_PLAYERS) {
       return socket.emit('problem', 'Room not found, full or already playing.');
     }
     leave();
@@ -114,13 +118,20 @@ io.on('connection', socket => {
     room.profiles[socket.id] = profile(data);
     socket.join(code);
     lobby(code);
-    if (room.players.length === room.size) startGame(code);
   });
 
-  // Host can start a room before it is full
+  socket.on('ready', () => {
+    const room = current();
+    if (!room || room.playing) return;
+    if (!room.ready.delete(socket.id)) room.ready.add(socket.id);
+    lobby(code);
+  });
+
+  // Only the host can start, once everyone else is ready
   socket.on('begin', () => {
     const room = current();
-    if (room && !room.playing && room.players[0] === socket.id && room.players.length > 1) startGame(code);
+    if (!room || room.playing || room.players[0] !== socket.id || room.players.length < 2) return;
+    if (room.players.slice(1).every(id => room.ready.has(id))) startGame(code);
   });
 
   socket.on('state', state => {
@@ -142,13 +153,6 @@ io.on('connection', socket => {
     if (!room?.playing) return;
     room.stats[pick(by)].kos++;
     io.to(code).emit('score', room.stats);
-  });
-
-  socket.on('rematch', () => {
-    const room = current();
-    if (!room || room.playing || room.players.length < 2) return;
-    room.rematch.add(socket.id);
-    if (room.rematch.size === room.players.length) startGame(code);
   });
 
   socket.on('leave', leave);
