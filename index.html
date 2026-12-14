@@ -1713,7 +1713,7 @@
         const gravSpeed = 0.72;
         if (Match.gravityTimer >= gravSpeed) {
           Match.gravityTimer = 0;
-          if (!Match.human.move(0, 1)) {
+          if (Match.human.koFreezeTimer <= 0 && !Match.human.move(0, 1)) {
             Match.human.lockPiece();
           }
         }
