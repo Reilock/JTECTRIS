@@ -9,8 +9,8 @@
   card.className = 'mode-card';
   card.innerHTML = `
     <div>
-      <div class="mode-title">Online 1v1 <span class="mode-tag">Live</span></div>
-      <p class="mode-desc">Create a room and send the code to a friend, or enter theirs.</p>
+      <div class="mode-title">Play with friends <span class="mode-tag">Live</span></div>
+      <p class="mode-desc">Create a room with the 2P or 6P button, or enter a friend's code.</p>
       <input id="player-name" maxlength="16" placeholder="Your name" aria-label="Your name"
         style="width:100%;margin-top:10px;padding:9px;border-radius:8px;border:1px solid var(--border);background:#0f172a;color:#fff;user-select:text;">
       <input id="room-code" maxlength="4" placeholder="Room code" aria-label="Room code"
@@ -18,7 +18,7 @@
       <p class="mode-desc" id="room-status" style="margin-top:8px;color:var(--accent-gold)"></p>
     </div>
     <div style="display:flex;gap:8px">
-      <button class="btn-play" id="btn-create">Create room</button>
+      <button class="btn-play" id="btn-begin" style="display:none">Start match</button>
       <button class="btn-play purple" id="btn-join">Join room</button>
     </div>`;
   document.querySelector('.mode-grid').prepend(card);
@@ -52,11 +52,12 @@
   };
 
   const status = text => (document.getElementById('room-status').textContent = text);
-  document.getElementById('btn-create').onclick = () => socket.emit('create', profile());
+  const beginButton = document.getElementById('btn-begin');
+  beginButton.onclick = () => socket.emit('begin');
   document.getElementById('btn-join').onclick = () =>
     socket.emit('join', document.getElementById('room-code').value, profile());
-
-  const rival = () => Match.players[1];
+  document.querySelector('[onclick="startMatch(\'2p\')"]').textContent = 'Create 2P room';
+  document.querySelector('[onclick="startMatch(\'6p\')"]').textContent = 'Create 6P room';
 
   // Keep the originals
   const localStart = startMatch;
@@ -71,10 +72,16 @@
   function leaveRoom() {
     Online.on = false;
     socket.emit('leave');
+    beginButton.style.display = 'none';
     status('');
   }
 
-  startMatch = mode => { leaveRoom(); localStart(mode); };
+  startMatch = mode => {
+    leaveRoom();
+    if (mode !== '2p' && mode !== '6p') return localStart(mode);
+    socket.emit('create', profile(), mode === '6p' ? 6 : 2);
+    card.scrollIntoView({ behavior: 'smooth' });
+  };
   quitToLobby = () => { if (Online.on) leaveRoom(); localQuit(); loadBoard(); };
   togglePause = () => { if (!Online.on) localPause(); };
   runAIStep = ai => { if (!Online.on) localAI(ai); };
@@ -87,81 +94,91 @@
 
   Match.sendGarbage = function (sender, lines) {
     if (!Online.on) return localSend.call(this, sender, lines);
-    if (sender.isHuman) socket.emit('attack', lines);
+    if (sender.isHuman) socket.emit('attack', lines, this.mode === '6p' ? this.players[this.targetIndex]?.id : null);
   };
 
   // Online matches end only when the server says so
   Match.endMatch = function () {
     if (!Online.on) return localEnd.call(this);
     if (!myStats) return; // local clock hit zero, wait for the server
-    Match.players.forEach((p, i) => Object.assign(p, i === 0 ? myStats.me : myStats.them));
-    Match.active = true;
+    this.players.forEach(p => Object.assign(p, myStats[p.id]));
+    this.active = true;
     localEnd.call(this);
   };
 
   TetrisPlayer.prototype.handleTopOut = function () {
+    const by = this.lastAttackerId;
     localTopOut.call(this);
-    if (Online.on && this.isHuman) socket.emit('ko');
+    if (Online.on && this.isHuman) socket.emit('ko', by);
   };
 
   // Server events
-  socket.on('created', code => status(`Your code is ${code}. Waiting for a rival...`));
+  socket.on('lobby', room => {
+    status(`Code ${room.code}. ${room.names.length}/${room.size} players: ${room.names.join(', ')}`);
+    beginButton.style.display =
+      room.size === 6 && room.host === socket.id && room.names.length > 1 ? '' : 'none';
+  });
   socket.on('problem', status);
 
-  socket.on('start', () => {
+  const find = id => Match.players.find(p => p.id === id);
+  function drawBoards() {
+    buildOpponentBoards();
+    document.querySelectorAll('.opp-header > span:first-child')
+      .forEach((el, i) => (el.textContent = '👤 ' + Match.players[i + 1].name));
+  }
+
+  socket.on('start', ({ size, players }) => {
     status('');
+    beginButton.style.display = 'none';
     myStats = null;
     Online.on = true;
-    localStart('2p');
-    rival().name = 'Rival';
-    buildOpponentBoards();
-    document.querySelector('.opp-header span').textContent = '👤 Rival';
-    document.getElementById('hud-mode-name').textContent = 'Online 1v1';
+    localStart(size === 6 ? '6p' : '2p');
+    Match.human.id = socket.id;
+    const rivals = players.filter(p => p.id !== socket.id);
+    Match.players = [Match.human, ...rivals.map((r, i) =>
+      Object.assign(Match.players[i + 1], { id: r.id, name: r.name, active: null }))];
+    drawBoards();
+    document.getElementById('hud-mode-name').textContent = `Online ${size}P Battle`;
   });
 
   socket.on('state', s => {
-    if (!Online.on) return;
-    Object.assign(rival(), {
-      grid: s.grid, active: s.active, sent: s.sent,
-      lines: s.lines, koFreezeTimer: s.freeze
-    });
+    const p = Online.on && find(s.id);
+    if (!p || (s.active && !SHAPES[s.active.type])) return;
+    Object.assign(p, { grid: s.grid, active: s.active, sent: s.sent, lines: s.lines, koFreezeTimer: s.freeze });
   });
 
-  socket.on('attack', lines => {
+  socket.on('attack', (lines, fromId) => {
     if (!Online.on || !Match.active) return;
-    Match.human.pendingGarbage.push({ lines, fromId: rival().id });
-    Match.human.lastAttackerId = rival().id;
+    Match.human.pendingGarbage.push({ lines, fromId });
+    Match.human.lastAttackerId = fromId;
   });
-
-  function split(stats) {
-    const other = Object.keys(stats).find(id => id !== socket.id);
-    return { me: stats[socket.id], them: stats[other] };
-  }
 
   socket.on('score', stats => {
-    if (!Online.on) return;
-    const { me, them } = split(stats);
-    Match.human.kos = me.kos;
-    rival().kos = them.kos;
+    if (Online.on) Match.players.forEach(p => (p.kos = stats[p.id]?.kos ?? p.kos));
   });
 
   socket.on('end', stats => {
     if (!Online.on) return;
-    myStats = split(stats);
+    myStats = stats;
     Match.active = true;
     Match.endMatch();
     setTimeout(loadBoard, 1500);
   });
 
-  function abort(message) {
-    if (!Online.on) return status(message);
+  socket.on('left', id => {
+    if (!Online.on || !find(id)) return;
+    Match.players = Match.players.filter(p => p.id !== id);
+    Match.targetIndex = 1;
+    drawBoards();
+  });
+
+  socket.on('disconnect', () => {
+    if (!Online.on) return status('Connection lost. Create or join a room again.');
     Online.on = false;
     document.getElementById('result-modal').classList.remove('show');
     localQuit();
-    status(message);
-  }
-  socket.on('left', () => abort('Your rival left the room.'));
-  socket.on('disconnect', () => abort('Connection lost. Create or join a room again.'));
+    status('Connection lost. Create or join a room again.');
+  });
 
   // Send my board 10 times a second
   setInterval(() => {
