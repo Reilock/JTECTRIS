@@ -527,14 +527,14 @@
   <main id="screen-lobby" class="screen active">
     <div class="lobby-hero">
       <h1>Choose Your Battle Mode</h1>
-      <p>Clear lines to drop Bomb Garbage onto opponents. Trigger bombs to clear stacks &amp; score KOs in 2-minute matches!</p>
+      <p>Clear lines to send junk rows to opponents and score KOs in 2-minute matches!</p>
     </div>
 
     <div class="mode-grid">
       <div class="mode-card">
         <div>
           <div class="mode-title">2P Battle <span class="mode-tag">1v1</span></div>
-          <p class="mode-desc">Classic 2-minute duel! Send bomb garbage lines with Doubles, Triples, Tetrises, T-Spins, and Combos. Most KOs wins!</p>
+          <p class="mode-desc">Classic 2-minute duel! Send junk lines with Doubles, Triples, Tetrises, T-Spins, and Combos. Most KOs wins!</p>
         </div>
         <button class="btn-play" onclick="startMatch('2p')">Play 2P Battle</button>
       </div>
@@ -558,12 +558,12 @@
       <div class="mode-card">
         <div>
           <div class="mode-title">Maps Mode <span class="mode-tag">Special</span></div>
-          <p class="mode-desc">1v1 Battle on custom obstacle maps loaded with pre-placed blocks and bombs. Pick a map below!</p>
+          <p class="mode-desc">1v1 Battle on custom obstacle maps loaded with pre-placed blocks. Pick a map below!</p>
           <div class="map-selector" id="map-selector">
             <button class="map-chip selected" data-map="fortress">🏰 Fortress</button>
             <button class="map-chip" data-map="stairs">🪜 Staircase</button>
             <button class="map-chip" data-map="hourglass">⏳ Hourglass</button>
-            <button class="map-chip" data-map="bombpit">💣 Bomb Pit</button>
+            <button class="map-chip" data-map="bombpit">🕳️ The Pit</button>
           </div>
         </div>
         <button class="btn-play purple" onclick="startMatch('maps')">Play Maps Battle</button>
@@ -586,9 +586,9 @@
       </div>
 
       <div class="info-box">
-        <h3>💣 Tetris Battle Mechanics</h3>
+        <h3>🧱 Battle Mechanics</h3>
         <p style="margin:0;font-size:0.85rem;color:var(--text-muted);line-height:1.5;">
-          • <strong>Bomb Garbage:</strong> Attacking sends gray rows containing a glowing <strong>💣 Bomb</strong>. Clearing a line with a bomb detonates and clears touching bomb-garbage rows below it!<br>
+          • <strong>Junk rows:</strong> Attacking sends gray rows with one gap. Fill the gap to clear the row.<br>
           • <strong>KO &amp; Recovery:</strong> Topping out grants a <strong>KO</strong> to the attacker, clears the upper stack, and lets you keep fighting until the 2:00 clock hits zero.<br>
           • <strong>Rank Stars:</strong> Winning earns ★ Stars. Fill 5 Stars to Rank Up!
         </p>
@@ -895,31 +895,33 @@
         'M........M',
         'MM......MM',
         'MMM....MMM',
-        'MM..BB..MM',
+        'MM..GG..MM',
         'M...GG...M'
       ],
       stairs: [
         'M.........',
         'MM........',
         'MMM.......',
-        'MMMM.B....',
+        'MMMM.G....',
         'MMMMMG....',
         'MMMMMGG...'
       ],
       hourglass: [
         'MM......MM',
         '.MM....MM.',
-        '..MMBBMM..',
+        '..MMGGMM..',
         '.MM....MM.',
         'MM......MM'
       ],
       bombpit: [
-        'M.B....B.M',
         'M.G....G.M',
-        'MMGB..BGMM',
-        'MMGGGGGGMM'
+        'M.G....G.M',
+        'MMGG..GGMM',
+        'MMGGG.GGMM'
       ]
     };
+
+    const isFullLine = row => row.every(c => c !== null);
 
     /* =========================================================
        TETRIS PLAYER INSTANCE (Used for Human & AI)
@@ -1105,34 +1107,15 @@
           }
         }
 
-        // Line clears & Bomb Chain logic
+        // Line clears
         const clearedRows = [];
         for (let r = 0; r < ROWS; r++) {
-          if (this.grid[r].every(cell => cell !== null)) {
-            clearedRows.push(r);
-          }
+          if (isFullLine(this.grid[r])) clearedRows.push(r);
         }
 
-        let bombTriggered = false;
         if (clearedRows.length > 0) {
-          // Check if any cleared row had a Bomb ('B')
-          const extraRows = new Set(clearedRows);
-          for (const r of clearedRows) {
-            if (this.grid[r].includes('B')) {
-              bombTriggered = true;
-              // Detonate touching garbage rows beneath or above!
-              for (let dr = r + 1; dr < ROWS; dr++) {
-                if (this.grid[dr].includes('G') || this.grid[dr].includes('B')) {
-                  extraRows.add(dr);
-                  if (!this.grid[dr].includes('B')) break; // chain through bombs, plus 1 garbage layer
-                } else {
-                  break;
-                }
-              }
-            }
-          }
 
-          const sortedDesc = Array.from(extraRows).sort((a, b) => b - a);
+          const sortedDesc = clearedRows.slice().sort((a, b) => b - a);
           for (const r of sortedDesc) {
             this.grid.splice(r, 1);
           }
@@ -1161,11 +1144,6 @@
             label = 'DOUBLE!';
           }
 
-          if (bombTriggered) {
-            attack += 1;
-            label = '💣 BOMB CHAIN!';
-          }
-
           // Back-to-back bonus
           const isDifficult = baseLines === 4 || tSpin;
           if (isDifficult && this.b2b) {
@@ -1182,8 +1160,7 @@
           }
 
           if (this.isHuman) {
-            if (bombTriggered) Sound.bomb();
-            else Sound.clear(baseLines);
+            Sound.clear(baseLines);
             if (label) showPlayerCallout(label);
           }
 
@@ -1249,12 +1226,11 @@
           }
         }
 
-        const bombCol = Math.floor(Math.random() * COLS);
+        const gapCol = Math.floor(Math.random() * COLS);
         for (let i = 0; i < toAdd; i++) {
           this.grid.shift();
           const row = Array(COLS).fill('G');
-          // One bomb in the column (classic Tetris Battle style)
-          row[bombCol] = 'B';
+          row[gapCol] = null;
           this.grid.push(row);
         }
 
@@ -1380,13 +1356,11 @@
       let holes = 0;
       let bumpiness = 0;
       let completedLines = 0;
-      let bombClearedBonus = 0;
       const heights = Array(COLS).fill(0);
 
       for (let r = 0; r < ROWS; r++) {
-        if (grid[r].every(cell => cell !== null)) {
+        if (isFullLine(grid[r])) {
           completedLines++;
-          if (grid[r].includes('B')) bombClearedBonus += 4;
         }
       }
 
@@ -1410,8 +1384,7 @@
       }
 
       return (
-        completedLines * 0.78 +
-        bombClearedBonus * 0.65 -
+        completedLines * 0.78 -
         aggregateHeight * 0.51 -
         holes * 0.85 -
         bumpiness * 0.22
