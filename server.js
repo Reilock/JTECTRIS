@@ -27,7 +27,7 @@ app.get('/leaderboard', async (req, res) => {
 
 function profile(data) {
   const token = String(data?.token || '').slice(0, 40);
-  const name = String(data?.name || '').trim().slice(0, 16) || 'Player';
+  const name = String(data?.name || '').replace(/[<>&"']/g, '').trim().slice(0, 16) || 'Player';
   return token ? { token, name } : null;
 }
 
@@ -48,7 +48,8 @@ function startGame(code) {
   room.rematch = new Set();
   room.stats = {};
   room.players.forEach(id => (room.stats[id] = { kos: 0, sent: 0, lines: 0 }));
-  io.to(code).emit('start', room.seconds);
+  const names = Object.fromEntries(room.players.map(id => [id, room.profiles[id]?.name || 'Player']));
+  io.to(code).emit('start', room.seconds, names);
   room.timer = setTimeout(() => {
     room.playing = false;
     finish(room);
