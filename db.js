@@ -15,17 +15,19 @@ async function init() {
   console.log('Database ready.');
 }
 
-async function record(winner, loser) {
-  if (!pool || !winner || !loser || winner.token === loser.token) return;
-  await pool.query(
-    `INSERT INTO players (token, name, wins, losses)
-     VALUES ($1, $2, 1, 0), ($3, $4, 0, 1)
-     ON CONFLICT (token) DO UPDATE SET
-       name = EXCLUDED.name,
-       wins = players.wins + EXCLUDED.wins,
-       losses = players.losses + EXCLUDED.losses`,
-    [winner.token, winner.name, loser.token, loser.name]
-  );
+async function record(winner, losers) {
+  if (!pool) return;
+  const rows = losers.filter(p => p.token && p.token !== winner?.token).map(p => [p, 0, 1]);
+  if (winner?.token && rows.length) rows.push([winner, 1, 0]);
+  for (const [p, wins, lost] of rows) {
+    await pool.query(
+      `INSERT INTO players (token, name, wins, losses) VALUES ($1, $2, $3, $4)
+       ON CONFLICT (token) DO UPDATE SET name = EXCLUDED.name,
+         wins = players.wins + EXCLUDED.wins,
+         losses = players.losses + EXCLUDED.losses`,
+      [p.token, p.name, wins, lost]
+    );
+  }
 }
 
 async function top() {
