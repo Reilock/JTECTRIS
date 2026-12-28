@@ -5,6 +5,26 @@
   // To add a skin, add one entry here: (ctx, x, y, size, color) => { draw one block }
   const skins = {
     Candy: null,
+    Bubble: (ctx, x, y, s, color) => {
+      const pill = (px, py, w, h, r) => {
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(px, py, w, h, r);
+        else ctx.rect(px, py, w, h);
+        ctx.fill();
+      };
+      ctx.fillStyle = color; // puffy square body
+      pill(x + 0.5, y + 0.5, s - 1, s - 1, s * 0.3);
+      // soft light in the middle, darker toward the edges
+      const puff = ctx.createRadialGradient(x + s * 0.4, y + s * 0.35, 0, x + s / 2, y + s / 2, s * 0.7);
+      puff.addColorStop(0, 'rgba(255,255,255,0.55)');
+      puff.addColorStop(0.5, 'rgba(255,255,255,0)');
+      puff.addColorStop(1, 'rgba(0,0,0,0.35)');
+      ctx.fillStyle = puff;
+      pill(x + 0.5, y + 0.5, s - 1, s - 1, s * 0.3);
+      ctx.fillStyle = 'rgba(255,255,255,0.75)'; // shine
+      pill(x + s * 0.18, y + s * 0.13, s * 0.38, s * 0.2, s * 0.1);
+      pill(x + s * 0.64, y + s * 0.14, s * 0.13, s * 0.13, s * 0.065);
+    },
     Flat: (ctx, x, y, s, color) => {
       ctx.fillStyle = color;
       ctx.fillRect(x + 1, y + 1, s - 2, s - 2);
