@@ -10,7 +10,7 @@ const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
 const rooms = new Map();
-const SCRIPTS = ['extras.js', 'online.js', 'theme.js', 'skins.js', 'account.js'];
+const SCRIPTS = ['extras.js', 'online.js', 'theme.js', 'skins.js', 'account.js', 'lobby.js', 'avatar.js'];
 
 auth.routes(app);
 
