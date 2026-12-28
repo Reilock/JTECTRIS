@@ -338,6 +338,31 @@
       }
       edge(ctx, color, x, y, s);
     },
+    Chibi: (ctx, x, y, s, color) => {
+      const style = ['I', 'O', 'T', 'S', 'Z', 'J', 'L'].findIndex(t => COLORS[t] === color);
+      fill(ctx, color, x + 0.5, y + 0.5, s - 1, s - 1); // hair behind the face
+      if (style < 0) return; // junk and walls stay plain
+      fill(ctx, '#f4c7a1', x + s * 0.12, y + s * 0.3, s * 0.76, s * 0.58);
+      const bangs = [
+        [[0.12, 0.3], [0.88, 0.3], [0.88, 0.42], [0.12, 0.42]], // straight
+        [[0.12, 0.3], [0.3, 0.5], [0.45, 0.3], [0.62, 0.5], [0.75, 0.3], [0.88, 0.45], [0.88, 0.3]], // spiky
+        [[0.12, 0.3], [0.88, 0.3], [0.12, 0.55]], // swept left
+        [[0.12, 0.3], [0.88, 0.3], [0.88, 0.55]], // swept right
+        [[0.12, 0.3], [0.88, 0.3], [0.5, 0.52]], // pointed
+        [[0.12, 0.3], [0.5, 0.3], [0.12, 0.5]], // small tuft
+        [[0.12, 0.3], [0.88, 0.3], [0.88, 0.46], [0.65, 0.36], [0.35, 0.46], [0.12, 0.36]] // wavy
+      ][style];
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      bangs.forEach(([a, b], i) => ctx[i ? 'lineTo' : 'moveTo'](x + a * s, y + b * s));
+      ctx.fill();
+      [0.33, 0.67].forEach(a => { // big sparkly eyes
+        dot(ctx, '#3b2314', x + a * s, y + s * 0.6, s * 0.11);
+        dot(ctx, '#fff', x + (a + 0.035) * s, y + s * 0.565, s * 0.04);
+        dot(ctx, 'rgba(255,90,120,0.5)', x + a * s, y + s * 0.75, s * 0.06);
+      });
+      line(ctx, '#7a3b2e', 1, x, y, s, [[0.44, 0.76], [0.5, 0.8], [0.56, 0.76]]);
+    },
     Flat: (ctx, x, y, s, color) => {
       ctx.fillStyle = color;
       ctx.fillRect(x + 1, y + 1, s - 2, s - 2);
