@@ -9,7 +9,7 @@ const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
 const rooms = new Map();
-const SCRIPTS = ['extras.js', 'online.js', 'theme.js'];
+const SCRIPTS = ['extras.js', 'online.js', 'theme.js', 'skins.js'];
 
 app.get('/', (req, res) => {
   const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
