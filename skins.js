@@ -2,6 +2,26 @@
 (() => {
   const candy = drawCell; // the look from theme.js
 
+  // Small drawing helpers used by the skins
+  const fill = (ctx, color, x, y, w, h) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, w, h);
+  };
+  const dot = (ctx, color, x, y, r) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  };
+  // points are fractions of the block size
+  const line = (ctx, color, width, x, y, s, points) => {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    points.forEach(([a, b], i) => ctx[i ? 'lineTo' : 'moveTo'](x + a * s, y + b * s));
+    ctx.stroke();
+  };
+
   // To add a skin, add one entry here: (ctx, x, y, size, color) => { draw one block }
   const skins = {
     Candy: null,
@@ -64,6 +84,75 @@
         ctx.arc(x + a * s, y + b * s, r * s, 0, Math.PI * 2);
         ctx.fill();
       });
+    },
+    Ice: (ctx, x, y, s, color) => {
+      fill(ctx, color, x, y, s, s);
+      fill(ctx, 'rgba(225,248,255,0.55)', x, y, s, s);
+      line(ctx, '#fff', 2, x, y, s, [[0.08, 0.92], [0.08, 0.08], [0.92, 0.08]]);
+      line(ctx, 'rgba(30,80,130,0.55)', 1, x, y, s, [[0.3, 0.9], [0.5, 0.6], [0.45, 0.45], [0.75, 0.2]]);
+      line(ctx, 'rgba(30,80,130,0.55)', 1, x, y, s, [[0.5, 0.6], [0.8, 0.7]]);
+    },
+    Lava: (ctx, x, y, s, color) => {
+      fill(ctx, '#2b1a17', x + 0.5, y + 0.5, s - 1, s - 1);
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 6;
+      line(ctx, color, 2, x, y, s, [[0.1, 0.25], [0.4, 0.45], [0.35, 0.7], [0.55, 0.9]]);
+      line(ctx, color, 2, x, y, s, [[0.4, 0.45], [0.65, 0.35], [0.9, 0.55]]);
+      line(ctx, color, 2, x, y, s, [[0.65, 0.35], [0.7, 0.1]]);
+    },
+    Brick: (ctx, x, y, s, color) => {
+      fill(ctx, color, x, y, s, s);
+      const mortar = 'rgba(255,245,225,0.75)';
+      [0.04, 0.5, 0.96].forEach(t => line(ctx, mortar, 1.5, x, y, s, [[0, t], [1, t]]));
+      line(ctx, mortar, 1.5, x, y, s, [[0.5, 0], [0.5, 0.5]]);
+      line(ctx, mortar, 1.5, x, y, s, [[0.25, 0.5], [0.25, 1]]);
+      line(ctx, mortar, 1.5, x, y, s, [[0.75, 0.5], [0.75, 1]]);
+    },
+    Metal: (ctx, x, y, s, color) => {
+      fill(ctx, color, x + 0.5, y + 0.5, s - 1, s - 1);
+      const shine = ctx.createLinearGradient(x, y, x + s, y + s);
+      [[0, 0.65], [0.35, 0], [0.55, 0.5], [0.75, 0], [1, 0.3]].forEach(
+        ([at, a]) => shine.addColorStop(at, `rgba(255,255,255,${a})`));
+      fill(ctx, shine, x + 0.5, y + 0.5, s - 1, s - 1);
+      [[0.18, 0.18], [0.82, 0.18], [0.18, 0.82], [0.82, 0.82]].forEach(
+        ([a, b]) => dot(ctx, 'rgba(0,0,0,0.55)', x + a * s, y + b * s, s * 0.07));
+    },
+    Slime: (ctx, x, y, s, color) => {
+      fill(ctx, color, x + 0.5, y + 0.5, s - 1, s - 1);
+      const goo = 'rgba(255,255,255,0.45)';
+      fill(ctx, goo, x, y, s, s * 0.2);
+      [[0.22, 0.24, 0.14], [0.52, 0.34, 0.11], [0.8, 0.22, 0.09]].forEach(
+        ([a, b, r]) => dot(ctx, goo, x + a * s, y + b * s, r * s));
+      dot(ctx, goo, x + s * 0.68, y + s * 0.7, s * 0.1);
+      dot(ctx, goo, x + s * 0.35, y + s * 0.78, s * 0.06);
+    },
+    Faces: (ctx, x, y, s, color) => {
+      fill(ctx, color, x + 0.5, y + 0.5, s - 1, s - 1);
+      [0.32, 0.68].forEach(a => {
+        dot(ctx, '#fff', x + a * s, y + s * 0.38, s * 0.15);
+        dot(ctx, '#111', x + a * s, y + s * 0.4, s * 0.08);
+      });
+      ctx.strokeStyle = '#111';
+      ctx.lineWidth = Math.max(1, s * 0.07);
+      ctx.beginPath();
+      ctx.arc(x + s / 2, y + s * 0.6, s * 0.18, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+    },
+    Circuit: (ctx, x, y, s, color) => {
+      fill(ctx, '#0b2230', x + 0.5, y + 0.5, s - 1, s - 1);
+      line(ctx, color, 1.5, x, y, s, [[0, 0.3], [0.35, 0.3], [0.65, 0.65], [1, 0.65]]);
+      line(ctx, color, 1.5, x, y, s, [[0.7, 0], [0.7, 0.3]]);
+      line(ctx, color, 1.5, x, y, s, [[0.3, 1], [0.3, 0.7]]);
+      dot(ctx, color, x + s * 0.7, y + s * 0.3, s * 0.1);
+      dot(ctx, color, x + s * 0.3, y + s * 0.7, s * 0.1);
+    },
+    'Candy Stripes': (ctx, x, y, s, color) => {
+      fill(ctx, color, x + 0.5, y + 0.5, s - 1, s - 1);
+      ctx.beginPath();
+      ctx.rect(x + 0.5, y + 0.5, s - 1, s - 1);
+      ctx.clip(); // keep the stripes inside the block
+      [0.5, 1, 1.5].forEach(t =>
+        line(ctx, 'rgba(255,255,255,0.65)', s * 0.16, x, y, s, [[t - 1, 1], [t, 0]]));
     },
     Flat: (ctx, x, y, s, color) => {
       ctx.fillStyle = color;
