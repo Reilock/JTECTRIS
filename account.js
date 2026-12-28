@@ -1,10 +1,31 @@
-/* Sign in with Google (runs in the browser). Must load after skins.js. */
+/* Google sign-in is required to play. Must load after skins.js. */
 (() => {
   const read = key => { try { return localStorage.getItem(key); } catch (e) { return null; } };
   const write = (key, value) => { try { localStorage.setItem(key, value); } catch (e) {} };
   const post = (url, body) => fetch(url, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {})
   });
+
+  // Sign-in screen that covers the game
+  const gate = document.createElement('div');
+  gate.className = 'modal-backdrop show';
+  gate.style.zIndex = 100;
+  gate.innerHTML = `
+    <div class="modal-card">
+      <h2>Tetris Battle</h2>
+      <p>Battle friends or computer rivals. Sign in with Google to play.</p>
+      <div id="gate-button" style="display:flex;justify-content:center;min-height:44px;margin:16px 0"></div>
+      <p id="gate-message" role="status">Loading...</p>
+      <a href="/privacy" style="color:inherit">Privacy Policy</a>
+    </div>`;
+  document.body.append(gate);
+  const message = text => (gate.querySelector('#gate-message').textContent = text);
+  const page = [...document.querySelectorAll('header, main, body > section')];
+  page.forEach(el => (el.inert = true)); // no keyboard access behind the gate
+
+  let allowed = false;
+  const start = startMatch;
+  startMatch = mode => { if (allowed) start(mode); };
 
   const badge = document.createElement('div');
   badge.className = 'badge';
@@ -15,6 +36,9 @@
   document.body.append(privacy);
 
   function signedIn(user) {
+    allowed = true;
+    page.forEach(el => (el.inert = false));
+    gate.remove();
     const input = document.getElementById('player-name');
     if (input) input.value = user.name;
     write('bb_name', user.name);
@@ -51,19 +75,22 @@
   }
 
   function signInButton(clientId) {
-    document.querySelector('.profile-bar').append(badge);
     const script = document.createElement('script');
     script.src = 'https://accounts.google.com/gsi/client';
+    script.onerror = () => message('Google could not load. Check your connection and refresh.');
     script.onload = () => {
       google.accounts.id.initialize({
         client_id: clientId,
         callback: async ({ credential }) => {
+          message('Signing in...');
           const res = await post('/auth/google', { credential, guest: read('bb_token') });
           if (res.ok) location.reload();
-          else badge.textContent = 'Sign-in failed. Refresh and try again.';
+          else message('Sign-in failed. Refresh and try again.');
         }
       });
-      google.accounts.id.renderButton(badge, { size: 'medium', shape: 'pill', text: 'signin_with' });
+      google.accounts.id.renderButton(gate.querySelector('#gate-button'),
+        { size: 'large', shape: 'pill', text: 'signin_with' });
+      message('');
     };
     document.head.append(script);
   }
@@ -71,5 +98,6 @@
   fetch('/me').then(r => r.json()).then(({ clientId, user }) => {
     if (user) signedIn(user);
     else if (clientId) signInButton(clientId);
-  }).catch(e => console.warn('Sign-in unavailable', e));
+    else message('Sign-in is not available right now.');
+  }).catch(() => message('Could not reach the server. Please refresh.'));
 })();
