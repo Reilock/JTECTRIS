@@ -109,6 +109,7 @@ io.on('connection', socket => {
   }
 
   socket.on('create', data => {
+    if (!socket.data.user) return socket.emit('problem', 'Sign in with Google to play.');
     leave();
     do code = Math.random().toString(36).slice(2, 6).toUpperCase();
     while (rooms.has(code));
@@ -122,6 +123,7 @@ io.on('connection', socket => {
   });
 
   socket.on('join', (wanted, data) => {
+    if (!socket.data.user) return socket.emit('problem', 'Sign in with Google to play.');
     const id = String(wanted).trim().toUpperCase();
     if (id === code) return;
     const room = rooms.get(id);
