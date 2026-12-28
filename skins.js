@@ -94,28 +94,94 @@
     if (Object.hasOwn(skins, saved)) current = saved;
   } catch (e) {}
 
+  let drawing = null; // skin of the board being drawn
+
   drawCell = function (ctx, x, y, size, type, alpha = 1) {
     // Bombs keep their original look so they stay recognisable
-    if (!skins[current] || type === 'B') return candy(ctx, x, y, size, type, alpha);
+    const skin = skins[drawing || current];
+    if (!skin || type === 'B') return candy(ctx, x, y, size, type, alpha);
     ctx.save();
     ctx.globalAlpha = alpha;
-    skins[current](ctx, x, y, size, COLORS[type] || COLORS.G);
+    skin(ctx, x, y, size, COLORS[type] || COLORS.G);
     ctx.restore();
   };
 
-  // Skin selector
-  const badge = document.createElement('div');
-  badge.className = 'badge';
-  badge.innerHTML = '<span>Skin:</span><select aria-label="Block skin" style="background:#0f172a;color:#fff;border:none;font-weight:700;cursor:pointer"></select>';
-  const select = badge.querySelector('select');
-  Object.keys(skins).forEach(name => select.add(new Option(name, name)));
-  select.value = current;
-  select.onchange = () => {
-    current = select.value;
-    try { localStorage.setItem('bb_skin', current); } catch (e) {}
-    select.blur(); // so the arrow keys go back to the game
+  // Every board uses its owner's skin
+  const boardRender = renderBoard;
+  renderBoard = function (ctx, player, cellSize) {
+    if (player.isHuman) {
+      player.skin = current;
+      // "active" is already sent to online rivals, so the skin travels with it
+      if (player.active) player.active.skin = current;
+    } else if (Object.hasOwn(skins, player.active?.skin ?? '')) {
+      player.skin = player.active.skin; // online rival's choice
+    } else if (!player.skin) {
+      player.skin = 'Candy'; // computer rivals keep the standard look
+    }
+    drawing = player.skin;
+    boardRender(ctx, player, cellSize);
+    drawing = null;
   };
-  document.querySelector('.profile-bar').prepend(badge);
+
+  // Skin gallery
+  const open = document.createElement('button');
+  open.className = 'btn-icon';
+  open.textContent = '🎨 Skins';
+  document.querySelector('.profile-bar').prepend(open);
+
+  const modal = document.createElement('div');
+  modal.className = 'modal-backdrop';
+  modal.innerHTML = `
+    <div class="modal-card" style="max-height:90vh;overflow-y:auto">
+      <h2>Choose your skin</h2>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin:16px 0"></div>
+      <button class="btn-play" style="width:auto;padding:10px 22px">Done</button>
+    </div>`;
+  document.body.append(modal);
+  const list = modal.querySelector('h2 + div');
+
+  const cards = Object.keys(skins).map(name => {
+    const card = document.createElement('button');
+    card.style.cssText = 'background:#0c2455;color:#fff;padding:10px;border:3px solid transparent;border-radius:14px';
+    const preview = document.createElement('canvas');
+    preview.width = 78;
+    preview.height = 52;
+    const label = document.createElement('div');
+    card.append(preview, label);
+    card.onclick = () => {
+      current = name;
+      try { localStorage.setItem('bb_skin', name); } catch (e) {}
+      refresh();
+    };
+    list.append(card);
+    return { name, card, preview, label };
+  });
+
+  function refresh() {
+    cards.forEach(({ name, card, preview, label }) => {
+      const ctx = preview.getContext('2d');
+      ctx.clearRect(0, 0, 78, 52);
+      drawing = name; // a T piece drawn in this skin
+      [[1, 0], [0, 1], [1, 1], [2, 1]].forEach(([x, y]) => drawCell(ctx, x * 26, y * 26, 26, 'T'));
+      drawing = null;
+      card.style.borderColor = name === current ? '#ffdd3c' : 'transparent';
+      label.textContent = name === current ? `✓ ${name}` : name;
+    });
+  }
+
+  let pausedByMe = false;
+  open.onclick = () => {
+    open.blur();
+    pausedByMe = Match.active && !Match.paused;
+    if (pausedByMe) togglePause(); // online matches keep running
+    refresh();
+    modal.classList.add('show');
+  };
+  modal.querySelector('.btn-play').onclick = e => {
+    e.currentTarget.blur();
+    modal.classList.remove('show');
+    if (pausedByMe && Match.paused) togglePause();
+  };
 
   // Effects layer on top of your board
   const fx = document.createElement('canvas');
