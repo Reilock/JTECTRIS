@@ -23,6 +23,13 @@
   };
 
   // To add a skin, add one entry here: (ctx, x, y, size, color) => { draw one block }
+  // thin border in the piece color, so pieces stay easy to tell apart
+  const edge = (ctx, color, x, y, s) => {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x + 1, y + 1, s - 2, s - 2);
+  };
+
   const skins = {
     Candy: null,
     Bubble: (ctx, x, y, s, color) => {
@@ -230,6 +237,89 @@
       const gem = [[0.5, 0.12], [0.88, 0.5], [0.5, 0.88], [0.12, 0.5], [0.5, 0.12]];
       line(ctx, '#fff', 2, x, y, s, gem);
       dot(ctx, 'rgba(255,255,255,0.85)', x + s / 2, y + s / 2, s * 0.12);
+    },
+    Watermelon: (ctx, x, y, s, color) => {
+      fill(ctx, '#ff5d6c', x + 0.5, y + 0.5, s - 1, s - 1);
+      fill(ctx, '#2f9e44', x, y + s * 0.76, s, s * 0.24);
+      [[0.3, 0.3], [0.7, 0.28], [0.5, 0.55]].forEach(
+        ([a, b]) => dot(ctx, '#2b0b0b', x + a * s, y + b * s, s * 0.07));
+      edge(ctx, color, x, y, s);
+    },
+    Cookie: (ctx, x, y, s, color) => {
+      fill(ctx, '#d9a05b', x + 0.5, y + 0.5, s - 1, s - 1);
+      [[0.28, 0.3], [0.68, 0.25], [0.5, 0.56], [0.25, 0.74], [0.74, 0.7]].forEach(
+        ([a, b]) => dot(ctx, '#5a3218', x + a * s, y + b * s, s * 0.1));
+      edge(ctx, color, x, y, s);
+    },
+    Donut: (ctx, x, y, s, color) => {
+      dot(ctx, '#d9a05b', x + s / 2, y + s / 2, s * 0.48);
+      dot(ctx, '#ff8fc7', x + s / 2, y + s / 2, s * 0.38);
+      dot(ctx, '#3a2440', x + s / 2, y + s / 2, s * 0.14);
+      edge(ctx, color, x, y, s);
+    },
+    Cheese: (ctx, x, y, s, color) => {
+      fill(ctx, '#ffd43b', x + 0.5, y + 0.5, s - 1, s - 1);
+      [[0.3, 0.32], [0.72, 0.58], [0.38, 0.75]].forEach(
+        ([a, b]) => dot(ctx, '#d99a00', x + a * s, y + b * s, s * 0.11));
+      edge(ctx, color, x, y, s);
+    },
+    Kiwi: (ctx, x, y, s, color) => {
+      fill(ctx, '#8ac926', x + 0.5, y + 0.5, s - 1, s - 1);
+      dot(ctx, '#f1ffd6', x + s / 2, y + s / 2, s * 0.17);
+      [[0.5, 0.2], [0.75, 0.32], [0.78, 0.65], [0.5, 0.8], [0.23, 0.65], [0.23, 0.32]].forEach(
+        ([a, b]) => dot(ctx, '#1f2d0a', x + a * s, y + b * s, s * 0.045));
+      edge(ctx, color, x, y, s);
+    },
+    'Jam Toast': (ctx, x, y, s, color) => {
+      fill(ctx, '#c98a3d', x + 0.5, y + 0.5, s - 1, s - 1);
+      fill(ctx, '#f6d9a0', x + s * 0.14, y + s * 0.14, s * 0.72, s * 0.72);
+      dot(ctx, color, x + s / 2, y + s / 2, s * 0.25);
+      edge(ctx, color, x, y, s);
+    },
+    Marble: (ctx, x, y, s, color) => {
+      fill(ctx, color, x + 0.5, y + 0.5, s - 1, s - 1);
+      fill(ctx, 'rgba(255,255,255,0.35)', x, y, s, s);
+      line(ctx, 'rgba(255,255,255,0.9)', 1.5, x, y, s, [[0, 0.3], [0.2, 0.38], [0.45, 0.25], [0.6, 0.55], [1, 0.62]]);
+      line(ctx, 'rgba(60,60,80,0.45)', 1, x, y, s, [[0.15, 1], [0.35, 0.68], [0.6, 0.55], [0.75, 0.2], [0.9, 0]]);
+    },
+    Stone: (ctx, x, y, s, color) => {
+      fill(ctx, color, x + 0.5, y + 0.5, s - 1, s - 1);
+      fill(ctx, 'rgba(90,90,100,0.4)', x, y, s, s);
+      for (let i = 0; i < 24; i++) { // fixed speckles, so they do not flicker
+        const shade = i % 2 ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.35)';
+        dot(ctx, shade, x + (0.1 + (i * 0.37) % 0.8) * s, y + (0.1 + (i * 0.61) % 0.8) * s, s * (0.025 + (i % 3) * 0.015));
+      }
+    },
+    Knit: (ctx, x, y, s, color) => {
+      fill(ctx, color, x + 0.5, y + 0.5, s - 1, s - 1);
+      [0.25, 0.75].forEach(a => [0.05, 0.35, 0.65].forEach(b => {
+        line(ctx, 'rgba(255,255,255,0.5)', s * 0.1, x, y, s, [[a - 0.17, b], [a, b + 0.25], [a + 0.17, b]]);
+        line(ctx, 'rgba(0,0,0,0.3)', 1, x, y, s, [[a - 0.17, b + 0.1], [a, b + 0.33], [a + 0.17, b + 0.1]]);
+      }));
+    },
+    Carbon: (ctx, x, y, s, color) => {
+      fill(ctx, color, x + 0.5, y + 0.5, s - 1, s - 1);
+      fill(ctx, 'rgba(0,0,0,0.6)', x, y, s, s);
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+        fill(ctx, (i + j) % 2 ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.35)',
+          x + 1 + i * (s - 2) / 4, y + 1 + j * (s - 2) / 4, (s - 2) / 4, (s - 2) / 4);
+      }
+      edge(ctx, color, x, y, s);
+    },
+    Leather: (ctx, x, y, s, color) => {
+      fill(ctx, color, x + 0.5, y + 0.5, s - 1, s - 1);
+      fill(ctx, 'rgba(90,45,10,0.35)', x, y, s, s);
+      ctx.setLineDash([s * 0.12, s * 0.08]); // stitching
+      ctx.strokeStyle = '#ffe8c2';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(x + s * 0.14, y + s * 0.14, s * 0.72, s * 0.72);
+    },
+    Water: (ctx, x, y, s, color) => {
+      fill(ctx, color, x + 0.5, y + 0.5, s - 1, s - 1);
+      fill(ctx, 'rgba(120,200,255,0.3)', x, y, s, s);
+      [0.3, 0.62].forEach(t => line(ctx, 'rgba(255,255,255,0.7)', 1.5, x, y, s,
+        [[0.05, t], [0.3, t + 0.14], [0.55, t], [0.8, t + 0.14], [0.95, t + 0.05]]));
+      dot(ctx, 'rgba(255,255,255,0.8)', x + s * 0.72, y + s * 0.2, s * 0.08);
     },
     Flat: (ctx, x, y, s, color) => {
       ctx.fillStyle = color;
