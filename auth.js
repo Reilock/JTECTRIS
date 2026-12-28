@@ -21,7 +21,7 @@ function routes(app) {
     const user = await userFrom(req);
     res.set('Cache-Control', 'no-store').json({
       clientId: db.enabled ? clientId || null : null,
-      user: user && { name: user.name, skin: user.skin }
+      user: user && { name: user.name, skin: user.skin, avatar: user.avatar }
     });
   }));
 
@@ -55,6 +55,13 @@ function routes(app) {
     res.json({ ok: true });
   }));
 
+  app.post('/me/avatar', json, safe(async (req, res) => {
+    const user = await userFrom(req);
+    if (!user) return res.status(401).json({ error: 'Not signed in' });
+    await db.setAvatar(user.id, String(req.body?.avatar || '').slice(0, 8));
+    res.json({ ok: true });
+  }));
+
   app.get('/privacy', (req, res) => {
     const contact = String(process.env.CONTACT_EMAIL || 'the person who shared this game with you')
       .replace(/[<>&]/g, '');
@@ -65,7 +72,7 @@ function routes(app) {
 <h1>Privacy Policy</h1>
 <p>This game stores only what it needs to run accounts and the leaderboard.</p>
 <ul>
-<li>If you sign in with Google: your Google account ID, game name and block skin. Your email address, real name, photo and password are not saved.</li>
+<li>If you sign in with Google: your Google account ID, game name, block skin and avatar. Your email address, real name, photo and password are not saved.</li>
 <li>Leaderboard: game name, wins and losses. These are shown publicly.</li>
 <li>Your browser: a sign-in cookie (30 days), a random guest ID, and your game settings and progress.</li>
 </ul>
