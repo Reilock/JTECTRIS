@@ -1,0 +1,117 @@
+/* Block skins and line-clear effects. Must load after theme.js. */
+(() => {
+  const candy = drawCell; // the look from theme.js
+
+  // To add a skin, add one entry here: (ctx, x, y, size, color) => { draw one block }
+  const skins = {
+    Candy: null,
+    Flat: (ctx, x, y, s, color) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(x + 1, y + 1, s - 2, s - 2);
+    },
+    Neon: (ctx, x, y, s, color) => {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 8;
+      ctx.strokeRect(x + 3, y + 3, s - 6, s - 6);
+    },
+    Pixel: (ctx, x, y, s, color) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y, s, s);
+      ctx.fillStyle = 'rgba(255,255,255,0.5)';
+      ctx.fillRect(x, y, s, s * 0.15);
+      ctx.fillRect(x, y, s * 0.15, s);
+      ctx.fillStyle = 'rgba(0,0,0,0.4)';
+      ctx.fillRect(x, y + s * 0.85, s, s * 0.15);
+      ctx.fillRect(x + s * 0.85, y, s * 0.15, s);
+    }
+  };
+
+  let current = 'Candy';
+  try {
+    const saved = localStorage.getItem('bb_skin');
+    if (Object.hasOwn(skins, saved)) current = saved;
+  } catch (e) {}
+
+  drawCell = function (ctx, x, y, size, type, alpha = 1) {
+    // Bombs keep their original look so they stay recognisable
+    if (!skins[current] || type === 'B') return candy(ctx, x, y, size, type, alpha);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    skins[current](ctx, x, y, size, COLORS[type] || COLORS.G);
+    ctx.restore();
+  };
+
+  // Skin selector
+  const badge = document.createElement('div');
+  badge.className = 'badge';
+  badge.innerHTML = '<span>Skin:</span><select aria-label="Block skin" style="background:#0f172a;color:#fff;border:none;font-weight:700;cursor:pointer"></select>';
+  const select = badge.querySelector('select');
+  Object.keys(skins).forEach(name => select.add(new Option(name, name)));
+  select.value = current;
+  select.onchange = () => {
+    current = select.value;
+    try { localStorage.setItem('bb_skin', current); } catch (e) {}
+    select.blur(); // so the arrow keys go back to the game
+  };
+  document.querySelector('.profile-bar').prepend(badge);
+
+  // Effects layer on top of your board
+  const fx = document.createElement('canvas');
+  const fxCtx = fx.getContext('2d');
+  fx.width = 220;
+  fx.height = 440;
+  fx.style.cssText = 'position:absolute;width:220px;height:440px;pointer-events:none;z-index:4';
+  playerCanvas.parentElement.append(fx);
+  let particles = [];
+
+  function burst(rows) {
+    fx.style.left = playerCanvas.offsetLeft + playerCanvas.clientLeft + 'px';
+    fx.style.top = playerCanvas.offsetTop + playerCanvas.clientTop + 'px';
+    const idle = particles.length === 0;
+    rows.forEach(row => {
+      for (let i = 0; i < 30; i++) {
+        particles.push({
+          x: Math.random() * 220,
+          y: (row - VISIBLE_START) * 22 + 11,
+          vx: (Math.random() - 0.5) * 5,
+          vy: -Math.random() * 4,
+          life: 1,
+          color: ['#ffdd3c', '#8fe3ff', '#ffffff'][i % 3]
+        });
+      }
+    });
+    if (idle) requestAnimationFrame(animate);
+  }
+
+  function animate() {
+    fxCtx.clearRect(0, 0, 220, 440);
+    particles = particles.filter(p => p.life > 0);
+    particles.forEach(p => {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.2; // gravity
+      p.life -= 0.025;
+      fxCtx.globalAlpha = Math.max(0, p.life);
+      fxCtx.fillStyle = p.color;
+      fxCtx.fillRect(p.x, p.y, 4, 4);
+    });
+    if (particles.length) requestAnimationFrame(animate);
+  }
+
+  // Find which rows the falling piece is about to complete
+  const lock = TetrisPlayer.prototype.lockPiece;
+  TetrisPlayer.prototype.lockPiece = function () {
+    if (this.isHuman) {
+      const { type, rot, x, y } = this.active;
+      const shape = SHAPES[type][rot];
+      const rows = [];
+      for (let r = VISIBLE_START; r < ROWS; r++) {
+        if (this.grid[r].every((cell, c) => cell !== null || shape[r - y]?.[c - x])) rows.push(r);
+      }
+      if (rows.length) burst(rows);
+    }
+    lock.call(this);
+  };
+})();
