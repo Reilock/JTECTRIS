@@ -26,6 +26,7 @@ async function init() {
     account TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
     expires TIMESTAMPTZ NOT NULL
   )`);
+  await pool.query('ALTER TABLE accounts ADD COLUMN IF NOT EXISTS avatar TEXT');
   console.log('Database ready.');
 }
 
@@ -76,7 +77,7 @@ async function signIn(id, guest) {
 async function userFor(login) {
   if (!pool || !login) return null;
   const { rows } = await pool.query(
-    `SELECT a.id, a.name, a.skin FROM sessions s JOIN accounts a ON a.id = s.account
+    `SELECT a.id, a.name, a.skin, a.avatar FROM sessions s JOIN accounts a ON a.id = s.account
      WHERE s.hash = $1 AND s.expires > now()`, [hash(login)]);
   return rows[0] || null;
 }
@@ -84,5 +85,6 @@ async function userFor(login) {
 const signOut = login => pool?.query('DELETE FROM sessions WHERE hash = $1', [hash(login)]);
 const setName = (id, name) => pool.query('UPDATE accounts SET name = $2 WHERE id = $1', [id, name]);
 const setSkin = (id, skin) => pool.query('UPDATE accounts SET skin = $2 WHERE id = $1', [id, skin]);
+const setAvatar = (id, avatar) => pool.query('UPDATE accounts SET avatar = $2 WHERE id = $1', [id, avatar]);
 
-module.exports = { init, record, top, signIn, userFor, signOut, setName, setSkin, enabled: !!pool };
+module.exports = { setAvatar, init, record, top, signIn, userFor, signOut, setName, setSkin, enabled: !!pool };
