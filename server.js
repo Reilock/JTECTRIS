@@ -29,7 +29,7 @@ function profile(data) {
     name: String(data?.name || '').replace(/[<>&"']/g, '').trim().slice(0, 16) || 'Player'
   };
 }
-const save = (player, won) => db.add(player, won).catch(err => console.error(err.message));
+const save = (winner, losers) => db.record(winner, losers).catch(err => console.error(err.message));
 
 // Tell everyone in a waiting room who is there
 function lobby(code) {
@@ -46,6 +46,7 @@ function startGame(code) {
   room.playing = true;
   room.rematch = new Set();
   room.stats = {};
+  room.quitters = [];
   room.players.forEach(id => (room.stats[id] = { kos: 0, sent: 0, lines: 0 }));
   io.to(code).emit('start', room.seconds, room.players.map(id => ({ id, name: room.profiles[id].name })));
   room.timer = setTimeout(() => endGame(code), room.seconds * 1000);
@@ -61,13 +62,9 @@ function endGame(code) {
     score(b).kos - score(a).kos || score(b).sent - score(a).sent || score(b).lines - score(a).lines);
   const [first, second] = order;
   const tie = second && ['kos', 'sent', 'lines'].every(k => score(first)[k] === score(second)[k]);
-  if (!tie) {
-    const winner = room.profiles[first];
-    const losers = order.slice(1).map(id => room.profiles[id]).filter(p => p.token !== winner.token);
-    if (losers.length || room.quitters) save(winner, true);
-    losers.forEach(p => save(p, false));
-  }
-  room.quitters = 0;
+  const winner = tie ? null : room.profiles[first];
+  const others = tie ? [] : order.slice(1).map(id => room.profiles[id]);
+  save(winner, [...others, ...room.quitters]);
   io.to(code).emit('end', Object.fromEntries(room.players.map(id => [id, score(id)])));
 }
 
@@ -89,8 +86,7 @@ io.on('connection', socket => {
     }
     io.to(left).emit('gone', socket.id);
     if (room.playing) {
-      save(room.profiles[socket.id], false); // quitting mid-match is a loss
-      room.quitters = 1;
+      room.quitters.push(room.profiles[socket.id]); // recorded as a loss when the match ends
       if (room.players.length === 1) endGame(left);
     } else if (!room.stats) lobby(left);
   }
