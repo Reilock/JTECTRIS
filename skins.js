@@ -154,6 +154,83 @@
       [0.5, 1, 1.5].forEach(t =>
         line(ctx, 'rgba(255,255,255,0.65)', s * 0.16, x, y, s, [[t - 1, 1], [t, 0]]));
     },
+    Stars: (ctx, x, y, s, color) => {
+      fill(ctx, color, x + 0.5, y + 0.5, s - 1, s - 1);
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const a = i * Math.PI / 5 - Math.PI / 2, r = s * (i % 2 ? 0.16 : 0.38);
+        ctx[i ? 'lineTo' : 'moveTo'](x + s / 2 + r * Math.cos(a), y + s / 2 + r * Math.sin(a));
+      }
+      ctx.fill();
+    },
+    Paws: (ctx, x, y, s, color) => {
+      fill(ctx, color, x + 0.5, y + 0.5, s - 1, s - 1);
+      const paw = 'rgba(255,255,255,0.85)';
+      dot(ctx, paw, x + s * 0.5, y + s * 0.66, s * 0.2);
+      [[0.22, 0.42], [0.39, 0.24], [0.61, 0.24], [0.78, 0.42]].forEach(
+        ([a, b]) => dot(ctx, paw, x + a * s, y + b * s, s * 0.09));
+    },
+    Rainbow: (ctx, x, y, s, color) => {
+      ['#ff5a5f', '#ff9f43', '#ffe66d', '#51d88a', '#4dabf7', '#b197fc'].forEach(
+        (band, i) => fill(ctx, band, x, y + i * s / 6, s, s / 6 + 0.5));
+      ctx.strokeStyle = color; // border keeps pieces easy to tell apart
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(x + 1.5, y + 1.5, s - 3, s - 3);
+    },
+    Camo: (ctx, x, y, s, color) => {
+      fill(ctx, color, x + 0.5, y + 0.5, s - 1, s - 1);
+      dot(ctx, 'rgba(30,60,20,0.55)', x + s * 0.3, y + s * 0.3, s * 0.22);
+      dot(ctx, 'rgba(30,60,20,0.55)', x + s * 0.48, y + s * 0.4, s * 0.16);
+      dot(ctx, 'rgba(90,60,20,0.55)', x + s * 0.7, y + s * 0.72, s * 0.22);
+      dot(ctx, 'rgba(0,0,0,0.35)', x + s * 0.25, y + s * 0.75, s * 0.14);
+    },
+    Honeycomb: (ctx, x, y, s, color) => {
+      fill(ctx, color, x + 0.5, y + 0.5, s - 1, s - 1);
+      line(ctx, 'rgba(255,224,130,0.9)', 2, x, y, s,
+        [[0.5, 0.1], [0.85, 0.3], [0.85, 0.7], [0.5, 0.9], [0.15, 0.7], [0.15, 0.3], [0.5, 0.1]]);
+    },
+    Sunset: (ctx, x, y, s, color) => {
+      const sky = ctx.createLinearGradient(x, y, x, y + s);
+      sky.addColorStop(0, color);
+      sky.addColorStop(1, '#ff6f61');
+      fill(ctx, sky, x + 0.5, y + 0.5, s - 1, s - 1);
+      dot(ctx, '#ffe27a', x + s / 2, y + s * 0.62, s * 0.2);
+      fill(ctx, 'rgba(40,20,60,0.75)', x + 0.5, y + s * 0.7, s - 1, s * 0.3 - 0.5);
+    },
+    Checkers: (ctx, x, y, s, color) => {
+      fill(ctx, color, x + 0.5, y + 0.5, s - 1, s - 1);
+      [[0, 0], [2, 0], [1, 1], [0, 2], [2, 2]].forEach(
+        ([a, b]) => fill(ctx, 'rgba(255,255,255,0.4)', x + a * s / 3, y + b * s / 3, s / 3, s / 3));
+    },
+    Dice: (ctx, x, y, s, color) => {
+      fill(ctx, color, x + 0.5, y + 0.5, s - 1, s - 1);
+      [[0.25, 0.25], [0.75, 0.25], [0.5, 0.5], [0.25, 0.75], [0.75, 0.75]].forEach(
+        ([a, b]) => dot(ctx, '#fff', x + a * s, y + b * s, s * 0.09));
+    },
+    Buttons: (ctx, x, y, s, color) => {
+      fill(ctx, color, x + 0.5, y + 0.5, s - 1, s - 1);
+      dot(ctx, 'rgba(255,255,255,0.45)', x + s / 2, y + s / 2, s * 0.38);
+      [[0.38, 0.38], [0.62, 0.38], [0.38, 0.62], [0.62, 0.62]].forEach(
+        ([a, b]) => dot(ctx, 'rgba(0,0,0,0.6)', x + a * s, y + b * s, s * 0.07));
+    },
+    Rings: (ctx, x, y, s, color) => {
+      fill(ctx, color, x + 0.5, y + 0.5, s - 1, s - 1);
+      dot(ctx, '#fff', x + s / 2, y + s / 2, s * 0.4);
+      dot(ctx, color, x + s / 2, y + s / 2, s * 0.28);
+      dot(ctx, '#fff', x + s / 2, y + s / 2, s * 0.13);
+    },
+    Waves: (ctx, x, y, s, color) => {
+      fill(ctx, color, x + 0.5, y + 0.5, s - 1, s - 1);
+      [0.28, 0.55, 0.82].forEach(t => line(ctx, 'rgba(255,255,255,0.75)', 2, x, y, s,
+        [[0, t], [0.25, t - 0.12], [0.5, t], [0.75, t - 0.12], [1, t]]));
+    },
+    Diamonds: (ctx, x, y, s, color) => {
+      fill(ctx, color, x + 0.5, y + 0.5, s - 1, s - 1);
+      const gem = [[0.5, 0.12], [0.88, 0.5], [0.5, 0.88], [0.12, 0.5], [0.5, 0.12]];
+      line(ctx, '#fff', 2, x, y, s, gem);
+      dot(ctx, 'rgba(255,255,255,0.85)', x + s / 2, y + s / 2, s * 0.12);
+    },
     Flat: (ctx, x, y, s, color) => {
       ctx.fillStyle = color;
       ctx.fillRect(x + 1, y + 1, s - 2, s - 2);
