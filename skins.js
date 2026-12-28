@@ -238,44 +238,6 @@
       line(ctx, '#fff', 2, x, y, s, gem);
       dot(ctx, 'rgba(255,255,255,0.85)', x + s / 2, y + s / 2, s * 0.12);
     },
-    Watermelon: (ctx, x, y, s, color) => {
-      fill(ctx, '#ff5d6c', x + 0.5, y + 0.5, s - 1, s - 1);
-      fill(ctx, '#2f9e44', x, y + s * 0.76, s, s * 0.24);
-      [[0.3, 0.3], [0.7, 0.28], [0.5, 0.55]].forEach(
-        ([a, b]) => dot(ctx, '#2b0b0b', x + a * s, y + b * s, s * 0.07));
-      edge(ctx, color, x, y, s);
-    },
-    Cookie: (ctx, x, y, s, color) => {
-      fill(ctx, '#d9a05b', x + 0.5, y + 0.5, s - 1, s - 1);
-      [[0.28, 0.3], [0.68, 0.25], [0.5, 0.56], [0.25, 0.74], [0.74, 0.7]].forEach(
-        ([a, b]) => dot(ctx, '#5a3218', x + a * s, y + b * s, s * 0.1));
-      edge(ctx, color, x, y, s);
-    },
-    Donut: (ctx, x, y, s, color) => {
-      dot(ctx, '#d9a05b', x + s / 2, y + s / 2, s * 0.48);
-      dot(ctx, '#ff8fc7', x + s / 2, y + s / 2, s * 0.38);
-      dot(ctx, '#3a2440', x + s / 2, y + s / 2, s * 0.14);
-      edge(ctx, color, x, y, s);
-    },
-    Cheese: (ctx, x, y, s, color) => {
-      fill(ctx, '#ffd43b', x + 0.5, y + 0.5, s - 1, s - 1);
-      [[0.3, 0.32], [0.72, 0.58], [0.38, 0.75]].forEach(
-        ([a, b]) => dot(ctx, '#d99a00', x + a * s, y + b * s, s * 0.11));
-      edge(ctx, color, x, y, s);
-    },
-    Kiwi: (ctx, x, y, s, color) => {
-      fill(ctx, '#8ac926', x + 0.5, y + 0.5, s - 1, s - 1);
-      dot(ctx, '#f1ffd6', x + s / 2, y + s / 2, s * 0.17);
-      [[0.5, 0.2], [0.75, 0.32], [0.78, 0.65], [0.5, 0.8], [0.23, 0.65], [0.23, 0.32]].forEach(
-        ([a, b]) => dot(ctx, '#1f2d0a', x + a * s, y + b * s, s * 0.045));
-      edge(ctx, color, x, y, s);
-    },
-    'Jam Toast': (ctx, x, y, s, color) => {
-      fill(ctx, '#c98a3d', x + 0.5, y + 0.5, s - 1, s - 1);
-      fill(ctx, '#f6d9a0', x + s * 0.14, y + s * 0.14, s * 0.72, s * 0.72);
-      dot(ctx, color, x + s / 2, y + s / 2, s * 0.25);
-      edge(ctx, color, x, y, s);
-    },
     Marble: (ctx, x, y, s, color) => {
       fill(ctx, color, x + 0.5, y + 0.5, s - 1, s - 1);
       fill(ctx, 'rgba(255,255,255,0.35)', x, y, s, s);
@@ -320,6 +282,61 @@
       [0.3, 0.62].forEach(t => line(ctx, 'rgba(255,255,255,0.7)', 1.5, x, y, s,
         [[0.05, t], [0.3, t + 0.14], [0.55, t], [0.8, t + 0.14], [0.95, t + 0.05]]));
       dot(ctx, 'rgba(255,255,255,0.8)', x + s * 0.72, y + s * 0.2, s * 0.08);
+    },
+    Scales: (ctx, x, y, s, color) => {
+      fill(ctx, color, x + 0.5, y + 0.5, s - 1, s - 1);
+      ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+      ctx.lineWidth = 1.2;
+      [[0.25, 0.1], [0.75, 0.1], [0, 0.4], [0.5, 0.4], [1, 0.4], [0.25, 0.7], [0.75, 0.7]].forEach(([a, b]) => {
+        const cx = Math.min(0.8, Math.max(0.2, a));
+        ctx.beginPath();
+        ctx.arc(x + cx * s, y + b * s, s * 0.2, 0, Math.PI);
+        ctx.stroke();
+      });
+    },
+    Sand: (ctx, x, y, s, color) => {
+      fill(ctx, color, x + 0.5, y + 0.5, s - 1, s - 1);
+      fill(ctx, 'rgba(222,184,120,0.35)', x, y, s, s);
+      for (let i = 0; i < 55; i++) {
+        dot(ctx, i % 2 ? 'rgba(255,240,200,0.6)' : 'rgba(80,45,10,0.45)',
+          x + (0.08 + (i * 0.381) % 0.84) * s, y + (0.08 + (i * 0.617) % 0.84) * s, s * 0.03);
+      }
+    },
+    Cork: (ctx, x, y, s, color) => {
+      fill(ctx, color, x + 0.5, y + 0.5, s - 1, s - 1);
+      fill(ctx, 'rgba(160,110,60,0.5)', x, y, s, s);
+      for (let i = 0; i < 16; i++) {
+        dot(ctx, i % 2 ? 'rgba(255,240,200,0.6)' : 'rgba(80,45,10,0.45)',
+          x + (0.08 + (i * 0.381) % 0.84) * s, y + (0.08 + (i * 0.617) % 0.84) * s, s * 0.08);
+      }
+      edge(ctx, color, x, y, s);
+    },
+    'Basket Weave': (ctx, x, y, s, color) => {
+      fill(ctx, color, x + 0.5, y + 0.5, s - 1, s - 1);
+      [0, 1].forEach(i => [0, 1].forEach(j => [0.1, 0.27, 0.44].forEach(t => {
+        const pts = (i + j) % 2 ? [[i / 2 + t, j / 2], [i / 2 + t, j / 2 + 0.5]]
+          : [[i / 2, j / 2 + t], [i / 2 + 0.5, j / 2 + t]];
+        line(ctx, 'rgba(0,0,0,0.4)', s * 0.06, x, y, s, pts);
+      })));
+    },
+    'Brushed Steel': (ctx, x, y, s, color) => {
+      fill(ctx, color, x + 0.5, y + 0.5, s - 1, s - 1);
+      fill(ctx, 'rgba(160,170,185,0.55)', x, y, s, s);
+      for (let i = 1; i < 10; i++) {
+        const t = i / 10, from = (i * 0.37) % 0.4;
+        line(ctx, i % 2 ? 'rgba(255,255,255,0.7)' : 'rgba(0,0,0,0.25)', 1, x, y, s, [[from, t], [from + 0.6, t]]);
+      }
+      edge(ctx, color, x, y, s);
+    },
+    Terrazzo: (ctx, x, y, s, color) => {
+      fill(ctx, color, x + 0.5, y + 0.5, s - 1, s - 1);
+      fill(ctx, 'rgba(255,250,240,0.6)', x, y, s, s);
+      const chips = [color, '#3d405b', '#e07a5f', '#81b29a'];
+      for (let i = 0; i < 11; i++) {
+        const a = x + (0.1 + (i * 0.381) % 0.75) * s, b = y + (0.1 + (i * 0.617) % 0.75) * s;
+        dot(ctx, chips[i % 4], a, b, s * (0.05 + (i % 3) * 0.025));
+      }
+      edge(ctx, color, x, y, s);
     },
     Flat: (ctx, x, y, s, color) => {
       ctx.fillStyle = color;
