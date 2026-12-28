@@ -135,3 +135,19 @@
     lock.call(this);
   };
 })();
+
+/* KO rule: remove the junk, then let the remaining blocks drop. */
+TetrisPlayer.prototype.clearUpperStack = function () {
+  // Wipe everything above the bottom 6 rows
+  for (let r = 0; r < ROWS - 6; r++) this.grid[r].fill(null);
+  // Remove junk from the bottom 6 rows
+  for (let r = ROWS - 6; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (this.grid[r][c] === 'G' || this.grid[r][c] === 'B') this.grid[r][c] = null;
+    }
+  }
+  // Drop what is left: discard empty rows and add new ones at the top
+  const kept = this.grid.filter(row => row.some(c => c !== null));
+  while (kept.length < ROWS) kept.unshift(Array(COLS).fill(null));
+  this.grid = kept;
+};
