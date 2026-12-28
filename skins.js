@@ -25,6 +25,46 @@
       pill(x + s * 0.18, y + s * 0.13, s * 0.38, s * 0.2, s * 0.1);
       pill(x + s * 0.64, y + s * 0.14, s * 0.13, s * 0.13, s * 0.065);
     },
+    Gem: (ctx, x, y, s, color) => {
+      const poly = (pts, fill) => {
+        ctx.fillStyle = fill;
+        ctx.beginPath();
+        pts.forEach(([a, b], i) => ctx[i ? 'lineTo' : 'moveTo'](x + a * s, y + b * s));
+        ctx.fill();
+      };
+      poly([[0, 0], [1, 0], [1, 1], [0, 1]], color);
+      poly([[0, 0], [1, 0], [0.75, 0.25], [0.25, 0.25]], 'rgba(255,255,255,0.6)');
+      poly([[0, 0], [0.25, 0.25], [0.25, 0.75], [0, 1]], 'rgba(255,255,255,0.3)');
+      poly([[1, 0], [1, 1], [0.75, 0.75], [0.75, 0.25]], 'rgba(0,0,0,0.25)');
+      poly([[0, 1], [0.25, 0.75], [0.75, 0.75], [1, 1]], 'rgba(0,0,0,0.45)');
+    },
+    Wood: (ctx, x, y, s, color) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(x + 0.5, y + 0.5, s - 1, s - 1);
+      ctx.fillStyle = 'rgba(120,70,20,0.4)'; // warm wood tint
+      ctx.fillRect(x + 0.5, y + 0.5, s - 1, s - 1);
+      ctx.strokeStyle = 'rgba(60,30,5,0.6)'; // grain
+      ctx.lineWidth = 1;
+      [0.25, 0.55, 0.8].forEach(t => {
+        ctx.beginPath();
+        ctx.moveTo(x + 1, y + s * t);
+        ctx.quadraticCurveTo(x + s / 2, y + s * (t - 0.15), x + s - 1, y + s * t);
+        ctx.stroke();
+      });
+    },
+    Galaxy: (ctx, x, y, s, color) => {
+      ctx.fillStyle = '#140f33';
+      ctx.fillRect(x + 0.5, y + 0.5, s - 1, s - 1);
+      ctx.strokeStyle = color; // border keeps pieces easy to tell apart
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x + 1.5, y + 1.5, s - 3, s - 3);
+      ctx.fillStyle = '#fff';
+      [[0.3, 0.35, 0.09], [0.68, 0.55, 0.06], [0.42, 0.72, 0.045]].forEach(([a, b, r]) => {
+        ctx.beginPath();
+        ctx.arc(x + a * s, y + b * s, r * s, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    },
     Flat: (ctx, x, y, s, color) => {
       ctx.fillStyle = color;
       ctx.fillRect(x + 1, y + 1, s - 2, s - 2);
