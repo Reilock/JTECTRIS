@@ -4,12 +4,15 @@ const fs = require('fs');
 const path = require('path');
 const { Server } = require('socket.io');
 const db = require('./db');
+const auth = require('./auth');
 
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
 const rooms = new Map();
-const SCRIPTS = ['extras.js', 'online.js', 'theme.js', 'skins.js'];
+const SCRIPTS = ['extras.js', 'online.js', 'theme.js', 'skins.js', 'account.js'];
+
+auth.routes(app);
 
 app.get('/', (req, res) => {
   const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
@@ -23,11 +26,19 @@ app.get('/leaderboard', async (req, res) => {
   catch (err) { console.error(err.message); res.status(500).json([]); }
 });
 
-function profile(data) {
-  return {
-    token: String(data?.token || '').slice(0, 40),
-    name: String(data?.name || '').replace(/[<>&"']/g, '').trim().slice(0, 16) || 'Player'
-  };
+// Signed-in players are identified by their account, guests by their browser ID
+function profile(data, user) {
+  const name = String(data?.name || '').replace(/[<>&"']/g, '').trim().slice(0, 16);
+  if (user) {
+    if (name && name !== user.name) {
+      user.name = name;
+      db.setName(user.id, name).catch(err => console.error(err.message));
+    }
+    return { token: user.id, name: user.name };
+  }
+  const token = String(data?.token || '').slice(0, 40);
+  // guests can never pose as an account
+  return { token: token.startsWith('g:') ? '' : token, name: name || 'Player' };
 }
 const save = (winner, losers) => db.record(winner, losers).catch(err => console.error(err.message));
 
@@ -68,6 +79,12 @@ function endGame(code) {
   io.to(code).emit('end', Object.fromEntries(room.players.map(id => [id, score(id)])));
 }
 
+io.use(async (socket, next) => {
+  try { socket.data.user = await auth.userFrom(socket.request); }
+  catch (err) { console.error(err.message); }
+  next();
+});
+
 io.on('connection', socket => {
   let code = null;
   const current = () => rooms.get(code);
@@ -98,7 +115,7 @@ io.on('connection', socket => {
     rooms.set(code, {
       size: data?.size === 6 ? 6 : 2,
       seconds: Math.min(300, Math.max(60, Number(data?.seconds) || 120)),
-      players: [socket.id], profiles: { [socket.id]: profile(data) }, playing: false
+      players: [socket.id], profiles: { [socket.id]: profile(data, socket.data.user) }, playing: false
     });
     socket.join(code);
     lobby(code);
@@ -114,7 +131,7 @@ io.on('connection', socket => {
     leave();
     code = id;
     room.players.push(socket.id);
-    room.profiles[socket.id] = profile(data);
+    room.profiles[socket.id] = profile(data, socket.data.user);
     socket.join(code);
     if (room.size === 2) startGame(code);
     else lobby(code);
